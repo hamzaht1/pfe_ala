@@ -1,0 +1,116 @@
+import { useDispatch, useSelector } from 'react-redux';
+import { Link } from 'react-router-dom';
+
+import { logoutUser, selectUser } from '../features/auth/authSlice.js';
+
+const ROLE_LABEL = {
+  admin: 'Administrateur',
+  manager: 'Manager',
+  apprenant: 'Apprenant',
+};
+
+const ROLE_COLOR = {
+  admin: 'bg-purple-100 text-purple-700',
+  manager: 'bg-blue-100 text-blue-700',
+  apprenant: 'bg-green-100 text-green-700',
+};
+
+export default function Dashboard() {
+  const dispatch = useDispatch();
+  const user = useSelector(selectUser);
+
+  return (
+    <div className="min-h-screen p-6">
+      <div className="max-w-4xl mx-auto">
+        {/* Header */}
+        <div className="flex items-center justify-between mb-8">
+          <div>
+            <h1 className="text-2xl font-bold text-brand-700">
+              Bienvenue, {user?.firstName}
+            </h1>
+            <p className="text-sm text-slate-500">{user?.email}</p>
+          </div>
+          <button
+            onClick={() => dispatch(logoutUser())}
+            className="text-sm text-slate-600 hover:text-red-600 border border-slate-300 hover:border-red-300 rounded-lg px-4 py-2 transition"
+          >
+            Déconnexion
+          </button>
+        </div>
+
+        {/* Carte profil */}
+        <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
+          <div className="flex items-center gap-3 mb-4">
+            <h2 className="text-lg font-semibold">Profil</h2>
+            <span
+              className={`text-xs font-medium px-2 py-0.5 rounded-full ${
+                ROLE_COLOR[user?.role] || 'bg-slate-100 text-slate-700'
+              }`}
+            >
+              {ROLE_LABEL[user?.role] || user?.role}
+            </span>
+          </div>
+          <dl className="grid grid-cols-2 gap-4 text-sm">
+            <div>
+              <dt className="text-slate-500">Nom complet</dt>
+              <dd className="font-medium">
+                {user?.firstName} {user?.lastName}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-slate-500">Poste</dt>
+              <dd className="font-medium">{user?.jobTitle || '—'}</dd>
+            </div>
+            <div>
+              <dt className="text-slate-500">Département</dt>
+              <dd className="font-medium">{user?.department || '—'}</dd>
+            </div>
+            <div>
+              <dt className="text-slate-500">Dernière connexion</dt>
+              <dd className="font-medium">
+                {user?.lastLoginAt
+                  ? new Date(user.lastLoginAt).toLocaleString('fr-FR')
+                  : '—'}
+              </dd>
+            </div>
+          </dl>
+        </div>
+
+        {/* Placeholder cards */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <Placeholder
+            title="Bibliothèque"
+            subtitle="Cours disponibles"
+            milestone="M7"
+          />
+          <Placeholder
+            title="Révisions du jour"
+            subtitle="Système SM-2"
+            milestone="Sprint 2"
+          />
+          <Placeholder
+            title="Insights IA"
+            subtitle="Recommandations Claude"
+            milestone="Sprint 3"
+          />
+        </div>
+
+        <div className="mt-6 text-xs text-slate-400">
+          <Link to="/health" className="hover:underline">
+            → Vérifier la santé des services
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Placeholder({ title, subtitle, milestone }) {
+  return (
+    <div className="bg-white rounded-xl shadow-sm p-5 border border-dashed border-slate-200">
+      <p className="font-semibold text-slate-700">{title}</p>
+      <p className="text-sm text-slate-500">{subtitle}</p>
+      <p className="text-xs text-brand-500 mt-3">À implémenter — {milestone}</p>
+    </div>
+  );
+}

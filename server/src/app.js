@@ -3,6 +3,7 @@ import express from 'express';
 import helmet from 'helmet';
 import morgan from 'morgan';
 
+import authRouter from './routes/auth.routes.js';
 import healthRouter from './routes/health.routes.js';
 import { errorHandler, notFoundHandler } from './middleware/error.js';
 
@@ -22,6 +23,7 @@ app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
 
 // Routes (préfixées /api pour matcher le proxy Vite côté client)
 app.use('/api/health', healthRouter);
+app.use('/api/auth', authRouter);
 
 // Erreurs
 app.use(notFoundHandler);

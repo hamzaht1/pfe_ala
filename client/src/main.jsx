@@ -5,7 +5,14 @@ import { BrowserRouter } from 'react-router-dom';
 
 import App from './App.jsx';
 import { store } from './app/store.js';
+import { fetchCurrentUser } from './features/auth/authSlice.js';
+import { getAccessToken } from './lib/api.js';
 import './index.css';
+
+// Hydratation : si un token traîne en localStorage, on récupère l'user au boot
+if (getAccessToken()) {
+  store.dispatch(fetchCurrentUser());
+}
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
