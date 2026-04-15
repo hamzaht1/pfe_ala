@@ -55,47 +55,72 @@ git --version      # n'importe quelle version récente
 
 ---
 
-## 3. MongoDB Atlas — base de données cloud
+## 3. MongoDB — base de données
 
-> Plan gratuit M0 : 512 MB, largement suffisant pour dev + démo
+> 🔧 Pour le développement : **MongoDB local** (plus simple, pas de limite, pas de latence réseau).
+> Tu pourras passer sur Atlas plus tard pour la démo de soutenance si tu veux.
 
-### Étape 1 — Créer un compte
-1. Aller sur https://www.mongodb.com/cloud/atlas/register
-2. S'inscrire (Google ou email)
+### Option A (recommandée dev) — MongoDB Community local sur Windows
 
-### Étape 2 — Créer un cluster
-1. Choisir **Deploy a database** → **M0 FREE**
-2. Provider : **AWS**
-3. Région : **Paris (eu-west-3)** ou **Frankfurt (eu-central-1)**
-4. Cluster name : `pfe-formation`
-5. **Create**
+1. Télécharger l'installeur MSI : https://www.mongodb.com/try/download/community
+   - Version : la plus récente stable (7.x ou 8.x)
+   - Platform : Windows x64
+   - Package : **MSI**
+2. Lancer l'installeur :
+   - Choisir **Complete** (pas Custom)
+   - Cocher **Install MongoDB as a Service** (démarre auto au boot de Windows)
+   - Cocher **Install MongoDB Compass** (GUI pour visualiser les données) — optionnel
+3. Une fois installé, MongoDB tourne en service Windows sur `localhost:27017`
 
-### Étape 3 — Créer un utilisateur DB
-1. **Security Quickstart** s'affiche automatiquement
-2. Username : `pfe_admin`
-3. Password : générer un mot de passe fort → **le copier quelque part, tu ne le reverras plus**
-4. **Create User**
+### Vérifier que MongoDB tourne
 
-### Étape 4 — Autoriser les IPs
-1. Dans la même page : **Add IP Address**
-2. Cliquer sur **Allow Access from Anywhere** (0.0.0.0/0)
-   > ⚠️ Pour un PFE c'est ok. En vraie prod, on restreindrait à l'IP Railway
-3. **Finish and Close**
+Ouvrir un **nouveau** terminal PowerShell :
+```powershell
+# Vérifier le service
+Get-Service MongoDB
 
-### Étape 5 — Récupérer la connection string
-1. Cluster → **Connect** → **Drivers**
-2. Driver : **Node.js**, version : **5.5 or later**
-3. Copier la string qui ressemble à :
-   ```
-   mongodb+srv://pfe_admin:<password>@pfe-formation.xxxxx.mongodb.net/?retryWrites=true&w=majority
-   ```
-4. **Remplacer `<password>`** par ton vrai mot de passe (URL-encoder si caractères spéciaux)
-5. **Ajouter `/pfe_formation_db`** avant le `?` pour spécifier la DB :
-   ```
-   mongodb+srv://pfe_admin:MON_PWD@pfe-formation.xxxxx.mongodb.net/pfe_formation_db?retryWrites=true&w=majority
-   ```
+# Doit afficher Status = Running
+```
 
-➡️ **À garder** : cette string complète ira dans `MONGODB_URI`
+Ou tester la connexion avec `mongosh` (CLI officiel, inclus dans l'installeur) :
+```bash
+mongosh
+# Tu dois voir un prompt "test>" → taper exit pour sortir
+```
+
+### Connection string à utiliser
+
+```
+MONGODB_URI=mongodb://localhost:27017/pfe_formation_db
+```
+
+C'est déjà la valeur par défaut dans `.env.example` — aucune action nécessaire.
+
+### Option B (optionnelle) — Docker
+
+Si tu préfères Docker (pas d'install système) :
+```bash
+docker run -d -p 27017:27017 --name pfe-mongo mongo:7
+```
+
+Même connection string : `mongodb://localhost:27017/pfe_formation_db`.
+
+### Option C (cloud, plus tard pour la soutenance) — MongoDB Atlas
+
+<details>
+<summary>Étapes Atlas (à déplier plus tard quand tu voudras déployer)</summary>
+
+1. https://www.mongodb.com/cloud/atlas/register → s'inscrire
+2. **Deploy a database** → **M0 FREE** → AWS → région Europe → `pfe-formation`
+3. Créer user DB `pfe_admin` + password fort (le garder)
+4. Network Access → **Allow Access from Anywhere** (0.0.0.0/0)
+5. **Connect** → **Drivers** → Node.js → copier la string
+6. Remplacer `<password>` et insérer `/pfe_formation_db` avant le `?`
+7. Remplacer la ligne `MONGODB_URI=` dans `.env` par la nouvelle string Atlas
+
+</details>
+
+➡️ **À garder** : pour l'instant, garde `MONGODB_URI=mongodb://localhost:27017/pfe_formation_db`
 
 ---
 
@@ -312,7 +337,7 @@ Avant de dire "prêt à coder", vérifier :
 
 - [ ] Node 20+, Python 3.11+, Git installés
 - [ ] Repo GitHub créé (URL copiée)
-- [ ] MongoDB Atlas : `MONGODB_URI` complète (avec password URL-encoded si besoin)
+- [ ] MongoDB local installé et service en cours d'exécution (`Get-Service MongoDB` → Running)
 - [ ] Upstash : `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN`
 - [ ] Cloudinary : `CLOUD_NAME` + `API_KEY` + `API_SECRET`
 - [ ] OpenRouter : `sk-or-v1-...` testée (curl OK)
@@ -325,12 +350,22 @@ Avant de dire "prêt à coder", vérifier :
 
 ## Dépannage courant
 
-### MongoDB : "IP not whitelisted"
-→ Retour dans Atlas → Network Access → **Add IP Address** → **Allow Access from Anywhere**
+### MongoDB local : `ECONNREFUSED 127.0.0.1:27017`
+→ Le service n'est pas démarré. Dans PowerShell **admin** :
+```powershell
+Start-Service MongoDB
+```
+→ Si le service n'existe pas, réinstaller MongoDB en cochant "Install as Service".
 
-### MongoDB : "Authentication failed"
-→ Le mot de passe contient des caractères spéciaux (`@`, `#`, `/`, `?`) non URL-encodés.
-→ Aller sur https://www.urlencoder.org/ et encoder ton password avant de l'insérer dans l'URI.
+### MongoDB local : port 27017 déjà utilisé
+→ Une autre instance tourne. `Get-Process mongod` pour identifier, ou changer le port dans `mongod.cfg` (par défaut `C:\Program Files\MongoDB\Server\X.X\bin\mongod.cfg`).
+
+### MongoDB Atlas (plus tard) : "IP not whitelisted"
+→ Atlas → Network Access → **Add IP Address** → **Allow Access from Anywhere**
+
+### MongoDB Atlas : "Authentication failed"
+→ Password contient des caractères spéciaux (`@`, `#`, `/`, `?`) non URL-encodés.
+→ https://www.urlencoder.org/ pour encoder avant de l'insérer dans l'URI.
 
 ### OpenRouter : "402 Payment Required" sur un modèle `:free`
 → Le tier gratuit a des quotas journaliers. Attendre ou switcher de modèle.

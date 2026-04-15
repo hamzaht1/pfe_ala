@@ -55,7 +55,7 @@ Projet de fin d'études (PFE) — application web de formation continue pour tec
 ## Milestones
 
 - [x] **M1** — Squelette monorepo (client + server + ai_services qui démarrent)
-- [ ] M2 — Connexion MongoDB + modèles de base
+- [x] **M2** — Connexion MongoDB + modèles de base + seed
 - [ ] M3 — Auth complète (register/login/JWT + rôles)
 - [ ] M4 — Upload Cloudinary
 - [ ] M5 — Wrapper LLM OpenRouter + cache Redis
