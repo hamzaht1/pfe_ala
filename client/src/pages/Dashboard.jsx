@@ -95,6 +95,21 @@ export default function Dashboard() {
           />
         </div>
 
+        {/* Liens admin */}
+        {user?.role === 'admin' && (
+          <div className="mt-6 bg-purple-50 border border-purple-200 rounded-lg p-4">
+            <p className="text-sm font-medium text-purple-800 mb-2">
+              Actions administrateur
+            </p>
+            <Link
+              to="/admin"
+              className="inline-block bg-purple-600 hover:bg-purple-700 text-white text-sm font-medium py-1.5 px-4 rounded-lg transition"
+            >
+              Gérer les contenus
+            </Link>
+          </div>
+        )}
+
         <div className="mt-6 text-xs text-slate-400">
           <Link to="/health" className="hover:underline">
             → Vérifier la santé des services
