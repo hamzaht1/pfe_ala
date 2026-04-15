@@ -1,0 +1,70 @@
+# Plateforme de Formation Interne — Maintenance Industrielle
+
+Projet de fin d'études (PFE) — application web de formation continue pour techniciens de maintenance.
+
+**Architecture** : MERN + Python FastAPI + APIs IA gratuites (OpenRouter, Groq).
+
+## Stack technique
+
+| Couche | Technologies | Hébergement prod |
+|---|---|---|
+| Frontend | React 18 · Vite · Tailwind · Redux Toolkit · React Router v6 | Vercel |
+| Backend API | Node.js · Express · Mongoose · JWT · Socket.io · Bull | Railway |
+| Services IA | Python · FastAPI · PyMuPDF · LangChain · pyirt · Pandas | Railway |
+| LLM | OpenRouter (Llama 3.3, Gemini, DeepSeek — free tier) | Pay-per-token (≈ 0 €) |
+| Transcription | Groq Whisper Large v3 Turbo | Gratuit |
+| Embeddings | sentence-transformers (local) | Gratuit |
+| Base de données | MongoDB Atlas (M0 free) | Cloud |
+| Cache + Queue | Upstash Redis (free tier) | Cloud |
+| Fichiers | Cloudinary (25 GB free) | CDN |
+
+## Structure monorepo
+
+```
+.
+├── client/         # React app (Vite + Tailwind + Redux)
+├── server/         # Node.js Express API
+├── ai_services/    # Python FastAPI (LLM, content processing, assessment)
+├── .env.example    # Template des variables d'env
+└── SETUP.md        # Guide de création des comptes et démarrage
+```
+
+## Démarrage rapide
+
+1. **Créer les comptes + récupérer les clés API** → voir [`SETUP.md`](./SETUP.md)
+2. **Copier `.env.example` en `.env`** et remplir toutes les variables
+3. **Lancer les 3 services** (3 terminaux) :
+
+   ```bash
+   # Terminal 1 — Client
+   cd client && npm install && npm run dev
+
+   # Terminal 2 — Serveur Node
+   cd server && npm install && npm run dev
+
+   # Terminal 3 — Services Python
+   cd ai_services
+   python -m venv .venv
+   .venv\Scripts\activate        # Windows
+   pip install -r requirements.txt
+   uvicorn main:app --reload --port 8000
+   ```
+
+4. **Ouvrir** http://localhost:5173
+
+## Milestones
+
+- [x] **M1** — Squelette monorepo (client + server + ai_services qui démarrent)
+- [ ] M2 — Connexion MongoDB + modèles de base
+- [ ] M3 — Auth complète (register/login/JWT + rôles)
+- [ ] M4 — Upload Cloudinary
+- [ ] M5 — Wrapper LLM OpenRouter + cache Redis
+- [ ] M6 — Pipeline import PDF + auto-tagging
+- [ ] M7 — Bibliothèque cours (front + back)
+- [ ] M8 — Transcription Groq Whisper async
+
+Voir [`SETUP.md`](./SETUP.md) pour le détail de chaque étape.
+
+## Licence
+
+Projet académique — usage privé.

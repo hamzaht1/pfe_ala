@@ -1,0 +1,66 @@
+# === Secrets (NE JAMAIS COMMIT) ===
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# === Node ===
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.npm
+.yarn
+package-lock.json.backup
+
+# === Python ===
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+ENV/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# === React / Vite build ===
+client/dist/
+client/.vite/
+
+# === Logs ===
+logs/
+*.log
+
+# === IDE / OS ===
+.vscode/
+!.vscode/extensions.json
+!.vscode/settings.shared.json
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# === Uploads temporaires ===
+server/uploads/
+ai_services/tmp/
+ai_services/downloads/
+
+# === Tests ===
+coverage/
+.nyc_output/
+htmlcov/
+
+# === Divers ===
+*.tmp
+*.bak
+*.swp
+.cache/
