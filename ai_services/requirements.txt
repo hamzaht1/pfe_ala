@@ -1,31 +1,28 @@
 # === Framework ===
-fastapi==0.115.4
-uvicorn[standard]==0.32.0
-pydantic==2.9.2
-pydantic-settings==2.6.1
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+pydantic>=2.10.0
+pydantic-settings>=2.7.0
 
 # === Env + HTTP ===
-python-dotenv==1.0.1
-httpx==0.27.2
+python-dotenv>=1.0.1
+httpx>=0.27.0
 
 # === LLM clients (compatibles OpenAI → OpenRouter + Groq) ===
-openai==1.54.3
+openai>=1.54.0
 
 # === Document processing (M6) ===
-pymupdf==1.24.13
-langchain-text-splitters==0.3.2
+pymupdf>=1.24.0
+langchain-text-splitters>=0.3.0
 
 # === Embeddings locaux gratuits (M6) ===
-sentence-transformers==3.2.1
+sentence-transformers>=3.0.0
 
 # === MongoDB async (M6) ===
-motor==3.6.0
+motor>=3.6.0
 
 # === Data (dashboards) ===
-pandas==2.2.3
-
-# === Quiz adaptatif (M8/Sprint2) ===
-# pyirt==0.3.4   # à ajouter au Sprint 2
+pandas>=2.2.0
 
 # === Utils ===
-python-multipart==0.0.12
+python-multipart>=0.0.12

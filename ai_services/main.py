@@ -15,6 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
 from app.db import client as db_client
+from app.routers import assessment as assessment_router
 from app.routers import content as content_router
 from app.routers import health, llm
 from app.routers import transcription as transcription_router
@@ -75,6 +76,9 @@ app.include_router(llm.router, prefix="/llm", tags=["llm"])
 app.include_router(content_router.router, prefix="/content", tags=["content"])
 app.include_router(
     transcription_router.router, prefix="/transcription", tags=["transcription"],
+)
+app.include_router(
+    assessment_router.router, prefix="/assessment", tags=["assessment"],
 )
 
 
