@@ -7,4 +7,5 @@ export { default as Team } from './Team.js';
 export { default as Course } from './Course.js';
 export { default as Module } from './Module.js';
 export { default as ContentItem } from './ContentItem.js';
+export { default as DocumentChunk } from './DocumentChunk.js';
 export * from './constants.js';

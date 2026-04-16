@@ -59,7 +59,7 @@ Projet de fin d'études (PFE) — application web de formation continue pour tec
 - [x] **M3** — Auth complète (register/login/JWT + rôles + ProtectedRoute)
 - [x] **M4** — Upload Cloudinary (drag & drop admin + progress bar + CRUD)
 - [x] **M5** — Wrapper LLM OpenRouter/Groq + cache Upstash + page test admin
-- [ ] M6 — Pipeline import PDF + auto-tagging
+- [x] **M6** — Pipeline PDF : PyMuPDF → LangChain chunks → auto-tagging LLM → embeddings sentence-transformers → MongoDB (RAG-ready)
 - [ ] M7 — Bibliothèque cours (front + back)
 - [ ] M8 — Transcription Groq Whisper async
 

@@ -14,6 +14,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
+from app.db import client as db_client
+from app.routers import content as content_router
 from app.routers import health, llm
 
 logging.basicConfig(
@@ -27,7 +29,9 @@ logger = logging.getLogger("ai_services")
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     logger.info("FastAPI starting up (env=%s)", settings.node_env)
+    await db_client.connect()
     yield
+    await db_client.disconnect()
     logger.info("FastAPI shutting down")
 
 
@@ -67,6 +71,7 @@ async def log_requests(request, call_next):
 # Routers
 app.include_router(health.router, prefix="/health", tags=["health"])
 app.include_router(llm.router, prefix="/llm", tags=["llm"])
+app.include_router(content_router.router, prefix="/content", tags=["content"])
 
 
 @app.get("/", tags=["root"])

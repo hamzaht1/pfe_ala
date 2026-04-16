@@ -45,13 +45,30 @@ const contentItemSchema = new Schema(
       processedAt: { type: Date, default: null },
     },
 
-    // Auto-tagging Claude (M6) — sera rempli par FastAPI
+    // Auto-tagging LLM (M6) — rempli par FastAPI
     aiTags: {
       domaine: { type: String, default: null },
       niveau: { type: String, default: null },
       equipement: { type: String, default: null },
+      summary: { type: String, default: null }, // résumé FR généré
       confidence: { type: Number, default: null }, // 0-1
       generatedAt: { type: Date, default: null },
+    },
+
+    // Statut du pipeline de traitement (M6) — rempli par FastAPI
+    processing: {
+      status: {
+        type: String,
+        enum: ['idle', 'queued', 'extracting', 'tagging', 'embedding', 'done', 'failed'],
+        default: 'idle',
+        index: true,
+      },
+      error: { type: String, default: null },
+      startedAt: { type: Date, default: null },
+      completedAt: { type: Date, default: null },
+      pageCount: { type: Number, default: null },
+      charCount: { type: Number, default: null },
+      chunksCount: { type: Number, default: null },
     },
 
     uploadedBy: {

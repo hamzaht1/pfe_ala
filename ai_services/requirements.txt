@@ -18,6 +18,9 @@ langchain-text-splitters==0.3.2
 # === Embeddings locaux gratuits (M6) ===
 sentence-transformers==3.2.1
 
+# === MongoDB async (M6) ===
+motor==3.6.0
+
 # === Data (dashboards) ===
 pandas==2.2.3
 

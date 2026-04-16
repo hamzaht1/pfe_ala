@@ -37,4 +37,12 @@ router.delete(
   content.removeContent,
 );
 
+// Relance manuelle du pipeline (M6) — admin
+router.post(
+  '/:id/process',
+  requireRole(ROLES.ADMIN),
+  validate(idParamSchema),
+  content.reprocessContent,
+);
+
 export default router;

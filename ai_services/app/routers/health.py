@@ -9,6 +9,7 @@ import time
 from fastapi import APIRouter
 
 from app.config import settings
+from app.db import client as db_client
 
 router = APIRouter()
 
@@ -28,4 +29,5 @@ async def health() -> dict:
             "upstash_redis": bool(settings.upstash_redis_rest_url),
             "mongodb": bool(settings.mongodb_uri),
         },
+        "mongodb_connected": db_client.is_connected(),
     }

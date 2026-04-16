@@ -53,6 +53,18 @@ export const deleteContent = createAsyncThunk(
   },
 );
 
+export const reprocessContent = createAsyncThunk(
+  'content/reprocess',
+  async (id, { rejectWithValue }) => {
+    try {
+      const { data } = await api.post(`/content/${id}/process`);
+      return data.content;
+    } catch (err) {
+      return rejectWithValue(err.response?.data || { message: err.message });
+    }
+  },
+);
+
 // === Slice ===
 
 const initialState = {
@@ -115,6 +127,11 @@ const contentSlice = createSlice({
       .addCase(deleteContent.fulfilled, (state, action) => {
         state.items = state.items.filter((i) => i._id !== action.payload);
         state.total = Math.max(0, state.total - 1);
+      })
+      // Reprocess
+      .addCase(reprocessContent.fulfilled, (state, action) => {
+        const idx = state.items.findIndex((i) => i._id === action.payload._id);
+        if (idx !== -1) state.items[idx] = action.payload;
       });
   },
 });
@@ -129,3 +146,11 @@ export const selectUploadStatus = (s) => s.content.uploadStatus;
 export const selectUploadProgress = (s) => s.content.uploadProgress;
 export const selectLastUploaded = (s) => s.content.lastUploaded;
 export const selectContentError = (s) => s.content.error;
+
+// Indique s'il faut continuer à poll (au moins un item en cours de traitement)
+export const selectHasProcessing = (s) =>
+  s.content.items.some((i) =>
+    ['queued', 'extracting', 'tagging', 'embedding'].includes(
+      i.processing?.status,
+    ),
+  );

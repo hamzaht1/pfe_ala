@@ -5,7 +5,8 @@ import {
 } from '../config/cloudinary.js';
 import logger from '../config/logger.js';
 import { cloudinaryResourceType } from '../middleware/upload.js';
-import { CONTENT_TYPES, ContentItem } from '../models/index.js';
+import { CONTENT_TYPES, ContentItem, DocumentChunk } from '../models/index.js';
+import { triggerPdfProcessing } from '../services/aiClient.js';
 
 /**
  * Déduit le ContentItem.type à partir du MIME quand l'utilisateur
@@ -78,9 +79,50 @@ export async function uploadContent(req, res, next) {
       // Pour les vidéos, la transcription sera déclenchée en M8
       transcript:
         type === CONTENT_TYPES.VIDEO ? { status: 'pending' } : undefined,
+      // Pour les PDF, on va déclencher le pipeline d'auto-tagging (M6)
+      processing: type === CONTENT_TYPES.PDF ? { status: 'queued' } : undefined,
     });
 
+    // Fire-and-forget : déclencher le pipeline FastAPI pour les PDF
+    if (type === CONTENT_TYPES.PDF) {
+      triggerPdfProcessing(doc._id.toString()).catch((e) =>
+        logger.warn(`Queue failed: ${e.message}`),
+      );
+    }
+
     return res.status(201).json({ content: doc });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+/**
+ * POST /api/content/:id/process
+ * Relance manuellement le pipeline (utile en cas d'échec).
+ */
+export async function reprocessContent(req, res, next) {
+  try {
+    const item = await ContentItem.findById(req.params.id);
+    if (!item) {
+      return res.status(404).json({ error: 'NotFound', message: 'Contenu introuvable' });
+    }
+    if (item.type !== CONTENT_TYPES.PDF) {
+      return res.status(400).json({
+        error: 'BadRequest',
+        message: 'Le retraitement n\'est disponible que pour les PDF (pour l\'instant)',
+      });
+    }
+    item.processing = { ...(item.processing?.toObject?.() || {}), status: 'queued', error: null };
+    await item.save();
+
+    const queued = await triggerPdfProcessing(item._id.toString());
+    if (!queued) {
+      return res.status(502).json({
+        error: 'AIServiceUnreachable',
+        message: 'Service Python indisponible',
+      });
+    }
+    return res.json({ ok: true, content: item });
   } catch (err) {
     return next(err);
   }
@@ -167,6 +209,9 @@ export async function removeContent(req, res, next) {
         // On continue et on supprime quand même en base
       }
     }
+
+    // Nettoyer les chunks RAG associés (M6)
+    await DocumentChunk.deleteMany({ contentItem: item._id });
 
     await item.deleteOne();
     return res.json({ ok: true });
