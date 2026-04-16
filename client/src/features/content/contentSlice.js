@@ -147,10 +147,13 @@ export const selectUploadProgress = (s) => s.content.uploadProgress;
 export const selectLastUploaded = (s) => s.content.lastUploaded;
 export const selectContentError = (s) => s.content.error;
 
-// Indique s'il faut continuer à poll (au moins un item en cours de traitement)
+// Indique s'il faut continuer à poll (au moins un item en cours de traitement
+// PDF ou transcription vidéo)
 export const selectHasProcessing = (s) =>
-  s.content.items.some((i) =>
-    ['queued', 'extracting', 'tagging', 'embedding'].includes(
-      i.processing?.status,
-    ),
+  s.content.items.some(
+    (i) =>
+      ['queued', 'extracting', 'tagging', 'embedding'].includes(
+        i.processing?.status,
+      ) ||
+      ['pending', 'processing'].includes(i.transcript?.status),
   );

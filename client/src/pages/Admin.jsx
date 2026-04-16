@@ -246,8 +246,13 @@ export default function Admin() {
 
 function ContentRow({ item, onDelete, onReprocess }) {
   const status = item.processing?.status || 'idle';
+  const tStatus = item.transcript?.status || 'idle';
   const tags = item.aiTags;
-  const canReprocess = item.type === 'pdf' && (status === 'failed' || status === 'done');
+
+  // Relance dispo pour PDF traités/échoués et pour les vidéos traitées/échouées
+  const canReprocess =
+    (item.type === 'pdf' && (status === 'failed' || status === 'done')) ||
+    (item.type === 'video' && (tStatus === 'failed' || tStatus === 'done'));
 
   return (
     <li className="py-4">
@@ -269,6 +274,29 @@ function ContentRow({ item, onDelete, onReprocess }) {
                 }`}
               >
                 {STATUS_LABEL[status] || status}
+              </span>
+            )}
+            {item.type === 'video' && (
+              <span
+                className={`text-xs font-medium px-2 py-0.5 rounded-full ${
+                  tStatus === 'done'
+                    ? 'bg-green-100 text-green-700'
+                    : tStatus === 'failed'
+                      ? 'bg-red-100 text-red-700'
+                      : tStatus === 'processing' || tStatus === 'pending'
+                        ? 'bg-blue-100 text-blue-700 animate-pulse'
+                        : 'bg-slate-100 text-slate-500'
+                }`}
+              >
+                {tStatus === 'done'
+                  ? 'Transcription OK'
+                  : tStatus === 'failed'
+                    ? 'Transcription échec'
+                    : tStatus === 'processing'
+                      ? 'Transcription…'
+                      : tStatus === 'pending'
+                        ? 'Transcription en attente'
+                        : 'Transcription idle'}
               </span>
             )}
           </div>
@@ -304,7 +332,7 @@ function ContentRow({ item, onDelete, onReprocess }) {
             <p className="text-xs text-slate-600 mt-1.5 italic">{tags.summary}</p>
           )}
 
-          {/* Stats processing */}
+          {/* Stats processing (PDF) */}
           {status === 'done' && item.processing && (
             <p className="text-xs text-slate-400 mt-1">
               {item.processing.pageCount} pages · {item.processing.chunksCount} chunks
@@ -314,6 +342,20 @@ function ContentRow({ item, onDelete, onReprocess }) {
           {status === 'failed' && item.processing?.error && (
             <p className="text-xs text-red-600 mt-1">
               Erreur : {item.processing.error}
+            </p>
+          )}
+
+          {/* Stats transcription (Video) */}
+          {item.type === 'video' && tStatus === 'done' && item.transcript && (
+            <p className="text-xs text-slate-400 mt-1">
+              {item.transcript.segments?.length || 0} segments ·{' '}
+              {item.transcript.language} ·{' '}
+              {item.transcript.text?.length || 0} chars
+            </p>
+          )}
+          {tStatus === 'failed' && item.transcript?.error && (
+            <p className="text-xs text-red-600 mt-1">
+              Erreur transcription : {item.transcript.error}
             </p>
           )}
 

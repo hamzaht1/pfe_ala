@@ -17,6 +17,7 @@ from app.config import settings
 from app.db import client as db_client
 from app.routers import content as content_router
 from app.routers import health, llm
+from app.routers import transcription as transcription_router
 
 logging.basicConfig(
     level=logging.INFO,
@@ -72,6 +73,9 @@ async def log_requests(request, call_next):
 app.include_router(health.router, prefix="/health", tags=["health"])
 app.include_router(llm.router, prefix="/llm", tags=["llm"])
 app.include_router(content_router.router, prefix="/content", tags=["content"])
+app.include_router(
+    transcription_router.router, prefix="/transcription", tags=["transcription"],
+)
 
 
 @app.get("/", tags=["root"])

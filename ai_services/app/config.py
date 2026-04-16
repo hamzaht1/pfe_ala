@@ -47,5 +47,9 @@ class Settings(BaseSettings):
     # MongoDB (Python accède aussi à Mongo pour embeddings / chunks)
     mongodb_uri: str = ""
 
+    # Cloudinary — Python utilise uniquement le cloud_name pour construire
+    # les URLs d'audio extraction (transformation f_mp3). Pas besoin du secret.
+    cloudinary_cloud_name: str = ""
+
 
 settings = Settings()

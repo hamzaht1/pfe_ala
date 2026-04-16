@@ -10,11 +10,29 @@ export default function ContentPlayer({ content }) {
 
   if (content.type === 'video') {
     if (!url) return <EmptyPlaceholder label="Vidéo indisponible" />;
+    const hasSubs = content.transcript?.status === 'done';
+    // L'endpoint VTT est public (balise <track> n'envoie pas le JWT)
+    const subsUrl = hasSubs
+      ? `/api/content/${content._id}/subtitles.vtt`
+      : null;
     return (
-      <VideoPlayer
-        src={url}
-        type={content.cloudinary?.format ? `video/${content.cloudinary.format}` : 'video/mp4'}
-      />
+      <div>
+        <VideoPlayer
+          src={url}
+          type={content.cloudinary?.format ? `video/${content.cloudinary.format}` : 'video/mp4'}
+          subtitlesUrl={subsUrl}
+          subtitlesLang={content.transcript?.language || 'fr'}
+        />
+        {content.transcript?.status && content.transcript.status !== 'done' && (
+          <p className="text-xs text-slate-500 mt-1 italic">
+            {content.transcript.status === 'processing'
+              ? 'Transcription en cours…'
+              : content.transcript.status === 'failed'
+                ? `Transcription indisponible : ${content.transcript.error || 'erreur'}`
+                : 'Transcription en attente'}
+          </p>
+        )}
+      </div>
     );
   }
 

@@ -6,7 +6,10 @@ import {
 import logger from '../config/logger.js';
 import { cloudinaryResourceType } from '../middleware/upload.js';
 import { CONTENT_TYPES, ContentItem, DocumentChunk } from '../models/index.js';
-import { triggerPdfProcessing } from '../services/aiClient.js';
+import {
+  triggerPdfProcessing,
+  triggerVideoTranscription,
+} from '../services/aiClient.js';
 
 /**
  * Déduit le ContentItem.type à partir du MIME quand l'utilisateur
@@ -83,10 +86,14 @@ export async function uploadContent(req, res, next) {
       processing: type === CONTENT_TYPES.PDF ? { status: 'queued' } : undefined,
     });
 
-    // Fire-and-forget : déclencher le pipeline FastAPI pour les PDF
+    // Fire-and-forget : déclencher le bon pipeline selon le type
     if (type === CONTENT_TYPES.PDF) {
       triggerPdfProcessing(doc._id.toString()).catch((e) =>
-        logger.warn(`Queue failed: ${e.message}`),
+        logger.warn(`PDF queue failed: ${e.message}`),
+      );
+    } else if (type === CONTENT_TYPES.VIDEO) {
+      triggerVideoTranscription(doc._id.toString()).catch((e) =>
+        logger.warn(`Transcription queue failed: ${e.message}`),
       );
     }
 
@@ -98,7 +105,7 @@ export async function uploadContent(req, res, next) {
 
 /**
  * POST /api/content/:id/process
- * Relance manuellement le pipeline (utile en cas d'échec).
+ * Relance manuellement le pipeline (PDF auto-tagging ou vidéo transcription).
  */
 export async function reprocessContent(req, res, next) {
   try {
@@ -106,16 +113,31 @@ export async function reprocessContent(req, res, next) {
     if (!item) {
       return res.status(404).json({ error: 'NotFound', message: 'Contenu introuvable' });
     }
-    if (item.type !== CONTENT_TYPES.PDF) {
+
+    let queued = false;
+    if (item.type === CONTENT_TYPES.PDF) {
+      item.processing = {
+        ...(item.processing?.toObject?.() || {}),
+        status: 'queued',
+        error: null,
+      };
+      await item.save();
+      queued = await triggerPdfProcessing(item._id.toString());
+    } else if (item.type === CONTENT_TYPES.VIDEO) {
+      item.transcript = {
+        ...(item.transcript?.toObject?.() || {}),
+        status: 'pending',
+        error: null,
+      };
+      await item.save();
+      queued = await triggerVideoTranscription(item._id.toString());
+    } else {
       return res.status(400).json({
         error: 'BadRequest',
-        message: 'Le retraitement n\'est disponible que pour les PDF (pour l\'instant)',
+        message: 'Retraitement indisponible pour ce type de contenu',
       });
     }
-    item.processing = { ...(item.processing?.toObject?.() || {}), status: 'queued', error: null };
-    await item.save();
 
-    const queued = await triggerPdfProcessing(item._id.toString());
     if (!queued) {
       return res.status(502).json({
         error: 'AIServiceUnreachable',
@@ -123,6 +145,34 @@ export async function reprocessContent(req, res, next) {
       });
     }
     return res.json({ ok: true, content: item });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+/**
+ * GET /api/content/:id/subtitles.vtt
+ * Sert le fichier WebVTT prêt pour la balise <track>. Pas de JWT : le VTT
+ * est référencé comme src par la balise HTML5 video qui n'envoie pas
+ * Authorization header. Sécurité par obscurité de l'ID ObjectID.
+ * (En prod on pourrait signer l'URL ou passer par un endpoint authentifié
+ *  qui redirige avec un token court.)
+ */
+export async function getSubtitlesVtt(req, res, next) {
+  try {
+    const item = await ContentItem.findById(req.params.id).select(
+      'type transcript',
+    );
+    if (!item || item.type !== CONTENT_TYPES.VIDEO) {
+      return res.status(404).send('Not found');
+    }
+    if (item.transcript?.status !== 'done' || !item.transcript?.vttText) {
+      return res.status(404).send('Transcript not available');
+    }
+
+    res.setHeader('Content-Type', 'text/vtt; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    return res.send(item.transcript.vttText);
   } catch (err) {
     return next(err);
   }

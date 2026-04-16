@@ -61,7 +61,9 @@ Projet de fin d'études (PFE) — application web de formation continue pour tec
 - [x] **M5** — Wrapper LLM OpenRouter/Groq + cache Upstash + page test admin
 - [x] **M6** — Pipeline PDF : PyMuPDF → LangChain chunks → auto-tagging LLM → embeddings sentence-transformers → MongoDB (RAG-ready)
 - [x] **M7** — Bibliothèque cours (grille + filtres) + CourseDetail + admin CRUD + Video.js + react-pdf
-- [ ] M8 — Transcription Groq Whisper async
+- [x] **M8** — Transcription Groq Whisper async + génération WebVTT + sous-titres Video.js
+
+**Sprint 1 terminé** — toute l'infrastructure fonctionnelle est en place : auth, contenu, bibliothèque, upload, pipeline PDF avec RAG-ready embeddings, transcription vidéo avec sous-titres.
 
 Voir [`SETUP.md`](./SETUP.md) pour le détail de chaque étape.
 

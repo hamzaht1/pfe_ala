@@ -32,16 +32,20 @@ const contentItemSchema = new Schema(
     // Pour HTML : contenu riche directement
     htmlContent: { type: String, default: null },
 
-    // Pour VIDEO : transcription Whisper (remplie asynchrone en M8)
+    // Pour VIDEO : transcription Whisper (M8, remplie par FastAPI)
     transcript: {
       text: { type: String, default: null },
       language: { type: String, default: 'fr' },
       segments: { type: [Schema.Types.Mixed], default: [] }, // [{start, end, text}]
+      vttText: { type: String, default: null }, // contenu WebVTT prêt à servir
+      duration: { type: Number, default: null },
       status: {
         type: String,
         enum: ['pending', 'processing', 'done', 'failed'],
         default: 'pending',
+        index: true,
       },
+      error: { type: String, default: null },
       processedAt: { type: Date, default: null },
     },
 

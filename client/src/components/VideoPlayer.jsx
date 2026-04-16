@@ -6,8 +6,20 @@ import videojs from 'video.js';
 /**
  * Wrapper Video.js. On détache/rattache proprement le player au mount/unmount
  * pour éviter les fuites mémoire lorsque l'utilisateur navigue entre modules.
+ *
+ * Props :
+ *   - src : URL de la vidéo
+ *   - type : MIME (défaut video/mp4)
+ *   - subtitlesUrl : URL d'un fichier .vtt (optionnel, affiche CC)
+ *   - subtitlesLang : code langue IETF (défaut 'fr')
  */
-export default function VideoPlayer({ src, type = 'video/mp4', poster = null }) {
+export default function VideoPlayer({
+  src,
+  type = 'video/mp4',
+  poster = null,
+  subtitlesUrl = null,
+  subtitlesLang = 'fr',
+}) {
   const videoElementRef = useRef(null);
   const playerRef = useRef(null);
 
@@ -24,21 +36,35 @@ export default function VideoPlayer({ src, type = 'video/mp4', poster = null }) 
 
     playerRef.current = player;
 
+    // Ajout d'une piste de sous-titres distante si fournie
+    if (subtitlesUrl) {
+      player.addRemoteTextTrack(
+        {
+          kind: 'subtitles',
+          label: subtitlesLang === 'fr' ? 'Français (auto)' : subtitlesLang,
+          srclang: subtitlesLang,
+          src: subtitlesUrl,
+          default: true,
+        },
+        false,
+      );
+    }
+
     return () => {
       if (playerRef.current) {
         playerRef.current.dispose();
         playerRef.current = null;
       }
     };
-    // On re-init seulement si la source change
-  }, [src, type, poster]);
+  }, [src, type, poster, subtitlesUrl, subtitlesLang]);
 
   return (
     <div data-vjs-player className="rounded-lg overflow-hidden">
       <video
         ref={videoElementRef}
-        className="video-js vjs-big-play-centered vjs-theme-city"
+        className="video-js vjs-big-play-centered"
         playsInline
+        crossOrigin="anonymous"
       />
     </div>
   );

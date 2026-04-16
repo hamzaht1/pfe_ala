@@ -13,7 +13,16 @@ import {
 
 const router = Router();
 
-// Toutes les routes exigent d'être authentifié
+// Endpoint public (avant requireAuth) : la balise <track> HTML5 n'envoie
+// pas le header Authorization, donc on sert le VTT sans JWT.
+// Sécurité par obscurité de l'ObjectID — acceptable pour un PFE.
+router.get(
+  '/:id/subtitles.vtt',
+  validate(idParamSchema),
+  content.getSubtitlesVtt,
+);
+
+// Toutes les autres routes exigent d'être authentifié
 router.use(requireAuth);
 
 // Liste + lecture : tous les rôles authentifiés

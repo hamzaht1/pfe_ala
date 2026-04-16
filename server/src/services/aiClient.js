@@ -29,7 +29,7 @@ export async function triggerPdfProcessing(contentItemId) {
     await aiClient.post(
       '/content/process',
       { contentItemId },
-      { timeout: 5000 }, // juste la prise en compte, pas l'exec
+      { timeout: 5000 },
     );
     logger.info(`PDF processing queued for contentItem=${contentItemId}`);
     return true;
@@ -37,6 +37,27 @@ export async function triggerPdfProcessing(contentItemId) {
     const code = err.response?.status || err.code || 'UNKNOWN';
     logger.warn(
       `Failed to queue PDF processing for ${contentItemId} (${code}): ${err.message}`,
+    );
+    return false;
+  }
+}
+
+/**
+ * Déclenche la transcription Whisper (Groq) pour une vidéo.
+ */
+export async function triggerVideoTranscription(contentItemId) {
+  try {
+    await aiClient.post(
+      '/transcription/start',
+      { contentItemId },
+      { timeout: 5000 },
+    );
+    logger.info(`Video transcription queued for contentItem=${contentItemId}`);
+    return true;
+  } catch (err) {
+    const code = err.response?.status || err.code || 'UNKNOWN';
+    logger.warn(
+      `Failed to queue transcription for ${contentItemId} (${code}): ${err.message}`,
     );
     return false;
   }
