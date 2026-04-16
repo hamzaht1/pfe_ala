@@ -76,13 +76,16 @@ export default function Dashboard() {
           </dl>
         </div>
 
-        {/* Placeholder cards */}
+        {/* Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Placeholder
-            title="Bibliothèque"
-            subtitle="Cours disponibles"
-            milestone="M7"
-          />
+          <Link
+            to="/library"
+            className="bg-white rounded-xl shadow-sm hover:shadow-md transition p-5 block border border-brand-200"
+          >
+            <p className="font-semibold text-brand-700">Bibliothèque</p>
+            <p className="text-sm text-slate-500">Parcourir les formations</p>
+            <p className="text-xs text-brand-500 mt-3">Accéder →</p>
+          </Link>
           <Placeholder
             title="Révisions du jour"
             subtitle="Système SM-2"
@@ -107,6 +110,12 @@ export default function Dashboard() {
                 className="inline-block bg-purple-600 hover:bg-purple-700 text-white text-sm font-medium py-1.5 px-4 rounded-lg transition"
               >
                 Gérer les contenus
+              </Link>
+              <Link
+                to="/admin/courses"
+                className="inline-block bg-purple-600 hover:bg-purple-700 text-white text-sm font-medium py-1.5 px-4 rounded-lg transition"
+              >
+                Gérer les formations
               </Link>
               <Link
                 to="/admin/llm"

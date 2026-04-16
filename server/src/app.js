@@ -5,8 +5,10 @@ import morgan from 'morgan';
 
 import authRouter from './routes/auth.routes.js';
 import contentRouter from './routes/content.routes.js';
+import courseRouter from './routes/course.routes.js';
 import healthRouter from './routes/health.routes.js';
 import llmRouter from './routes/llm.routes.js';
+import moduleFlatRouter, { nestedRouter as moduleNestedRouter } from './routes/module.routes.js';
 import { errorHandler, notFoundHandler } from './middleware/error.js';
 
 const app = express();
@@ -28,6 +30,9 @@ app.use('/api/health', healthRouter);
 app.use('/api/auth', authRouter);
 app.use('/api/content', contentRouter);
 app.use('/api/llm', llmRouter);
+app.use('/api/courses', courseRouter);
+app.use('/api/courses/:courseId/modules', moduleNestedRouter);
+app.use('/api/modules', moduleFlatRouter);
 
 // Erreurs
 app.use(notFoundHandler);

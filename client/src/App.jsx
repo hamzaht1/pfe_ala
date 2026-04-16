@@ -2,9 +2,13 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import Admin from './pages/Admin.jsx';
+import AdminCourseEdit from './pages/AdminCourseEdit.jsx';
+import AdminCourses from './pages/AdminCourses.jsx';
+import CourseDetail from './pages/CourseDetail.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import HealthCheck from './pages/HealthCheck.jsx';
 import Home from './pages/Home.jsx';
+import Library from './pages/Library.jsx';
 import LlmTest from './pages/LlmTest.jsx';
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
@@ -16,7 +20,7 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
 
-      {/* Routes protégées */}
+      {/* Routes protégées — tous rôles */}
       <Route
         path="/dashboard"
         element={
@@ -26,10 +30,44 @@ export default function App() {
         }
       />
       <Route
+        path="/library"
+        element={
+          <ProtectedRoute>
+            <Library />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/library/:slug"
+        element={
+          <ProtectedRoute>
+            <CourseDetail />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Routes admin */}
+      <Route
         path="/admin"
         element={
           <ProtectedRoute roles={['admin']}>
             <Admin />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/courses"
+        element={
+          <ProtectedRoute roles={['admin']}>
+            <AdminCourses />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/courses/:id"
+        element={
+          <ProtectedRoute roles={['admin']}>
+            <AdminCourseEdit />
           </ProtectedRoute>
         }
       />

@@ -2,6 +2,7 @@ import { configureStore } from '@reduxjs/toolkit';
 
 import authReducer from '../features/auth/authSlice.js';
 import contentReducer from '../features/content/contentSlice.js';
+import coursesReducer from '../features/courses/coursesSlice.js';
 import healthReducer from '../features/health/healthSlice.js';
 import llmReducer from '../features/llm/llmSlice.js';
 
@@ -9,6 +10,7 @@ export const store = configureStore({
   reducer: {
     auth: authReducer,
     content: contentReducer,
+    courses: coursesReducer,
     health: healthReducer,
     llm: llmReducer,
   },

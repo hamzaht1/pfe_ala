@@ -1,0 +1,181 @@
+import { useEffect, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { Link, useParams } from 'react-router-dom';
+
+import ContentPlayer from '../components/ContentPlayer.jsx';
+import {
+  clearCourseDetail,
+  fetchCourseBySlug,
+  selectCourseDetailStatus,
+  selectCoursesError,
+  selectCurrentCourse,
+} from '../features/courses/coursesSlice.js';
+
+export default function CourseDetail() {
+  const { slug } = useParams();
+  const dispatch = useDispatch();
+  const course = useSelector(selectCurrentCourse);
+  const status = useSelector(selectCourseDetailStatus);
+  const error = useSelector(selectCoursesError);
+
+  useEffect(() => {
+    dispatch(fetchCourseBySlug(slug));
+    return () => dispatch(clearCourseDetail());
+  }, [dispatch, slug]);
+
+  if (status === 'loading' || !course) {
+    return (
+      <div className="min-h-screen p-6 text-slate-500">
+        {status === 'error'
+          ? error?.message || 'Erreur'
+          : 'Chargement de la formation…'}
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen p-6">
+      <div className="max-w-4xl mx-auto">
+        <div className="flex items-center justify-between mb-6">
+          <Link
+            to="/library"
+            className="text-sm text-slate-600 hover:underline"
+          >
+            &larr; Retour à la bibliothèque
+          </Link>
+          {!course.isPublished && (
+            <span className="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full">
+              Non publié
+            </span>
+          )}
+        </div>
+
+        <header className="mb-8">
+          <div className="flex items-center gap-2 mb-2">
+            <Tag color="blue">{course.domaine}</Tag>
+            <Tag color="purple">{course.niveau}</Tag>
+            {course.equipement && (
+              <span className="text-xs text-slate-500">· {course.equipement}</span>
+            )}
+          </div>
+          <h1 className="text-3xl font-bold text-slate-800 mb-2">
+            {course.title}
+          </h1>
+          {course.description && (
+            <p className="text-slate-600">{course.description}</p>
+          )}
+          {course.estimatedDurationMin && (
+            <p className="text-xs text-slate-400 mt-2">
+              Durée estimée : {course.estimatedDurationMin} min ·{' '}
+              {course.modules?.length || 0} modules
+            </p>
+          )}
+        </header>
+
+        {/* Modules */}
+        {(!course.modules || course.modules.length === 0) && (
+          <div className="bg-white rounded-xl shadow-sm p-8 text-center text-slate-500">
+            Cette formation n'a pas encore de modules publiés.
+          </div>
+        )}
+
+        <ol className="space-y-4">
+          {course.modules?.map((mod, idx) => (
+            <ModuleBlock key={mod._id} module={mod} index={idx} />
+          ))}
+        </ol>
+      </div>
+    </div>
+  );
+}
+
+function ModuleBlock({ module, index }) {
+  const [open, setOpen] = useState(index === 0);
+  const itemCount = module.items?.length || 0;
+
+  return (
+    <li className="bg-white rounded-xl shadow-sm overflow-hidden">
+      <button
+        onClick={() => setOpen((v) => !v)}
+        className="w-full flex items-center justify-between p-5 hover:bg-slate-50"
+      >
+        <div className="text-left">
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-medium text-slate-400">
+              Module {index + 1}
+            </span>
+            {module.isPublished === false && (
+              <span className="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full">
+                Brouillon
+              </span>
+            )}
+          </div>
+          <h3 className="font-semibold text-slate-800">{module.title}</h3>
+          {module.description && (
+            <p className="text-sm text-slate-500 mt-1">{module.description}</p>
+          )}
+          <p className="text-xs text-slate-400 mt-1">
+            {itemCount} contenu{itemCount > 1 ? 's' : ''}
+            {module.estimatedDurationMin
+              ? ` · ${module.estimatedDurationMin} min`
+              : ''}
+          </p>
+        </div>
+        <span className="text-slate-400 text-lg">{open ? '−' : '+'}</span>
+      </button>
+
+      {open && (
+        <div className="px-5 pb-5 space-y-6">
+          {module.objectives?.length > 0 && (
+            <div className="bg-brand-50 border border-brand-200 rounded-lg p-3 text-sm">
+              <p className="font-medium text-brand-800 mb-1">Objectifs pédagogiques</p>
+              <ul className="list-disc pl-5 text-brand-700 space-y-0.5">
+                {module.objectives.map((o) => (
+                  <li key={o}>{o}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {module.items?.map((content) => (
+            <div key={content._id}>
+              <div className="flex items-center gap-2 mb-2">
+                <span className="text-xs font-medium bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full">
+                  {content.type.toUpperCase()}
+                </span>
+                <p className="font-medium text-slate-700">{content.title}</p>
+              </div>
+              {content.description && (
+                <p className="text-xs text-slate-500 mb-2">{content.description}</p>
+              )}
+              <ContentPlayer content={content} />
+              {content.aiTags?.summary && (
+                <p className="text-xs text-slate-500 mt-2 italic">
+                  {content.aiTags.summary}
+                </p>
+              )}
+            </div>
+          ))}
+
+          {itemCount === 0 && (
+            <p className="text-sm text-slate-400 italic">
+              Ce module est vide pour l'instant.
+            </p>
+          )}
+        </div>
+      )}
+    </li>
+  );
+}
+
+function Tag({ children, color }) {
+  const colors = {
+    blue: 'bg-blue-100 text-blue-700',
+    purple: 'bg-purple-100 text-purple-700',
+  };
+  return (
+    <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${colors[color]}`}>
+      {children}
+    </span>
+  );
+}
