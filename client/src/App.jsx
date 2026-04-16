@@ -5,6 +5,7 @@ import Admin from './pages/Admin.jsx';
 import AdminCourseEdit from './pages/AdminCourseEdit.jsx';
 import AdminCourses from './pages/AdminCourses.jsx';
 import CourseDetail from './pages/CourseDetail.jsx';
+import QuizPage from './pages/QuizPage.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import HealthCheck from './pages/HealthCheck.jsx';
 import Home from './pages/Home.jsx';
@@ -42,6 +43,14 @@ export default function App() {
         element={
           <ProtectedRoute>
             <CourseDetail />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/quiz/:moduleId"
+        element={
+          <ProtectedRoute>
+            <QuizPage />
           </ProtectedRoute>
         }
       />

@@ -5,6 +5,7 @@ import contentReducer from '../features/content/contentSlice.js';
 import coursesReducer from '../features/courses/coursesSlice.js';
 import healthReducer from '../features/health/healthSlice.js';
 import llmReducer from '../features/llm/llmSlice.js';
+import quizReducer from '../features/quiz/quizSlice.js';
 
 export const store = configureStore({
   reducer: {
@@ -13,5 +14,6 @@ export const store = configureStore({
     courses: coursesReducer,
     health: healthReducer,
     llm: llmReducer,
+    quiz: quizReducer,
   },
 });

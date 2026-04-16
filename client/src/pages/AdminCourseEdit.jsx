@@ -11,6 +11,7 @@ import {
   updateCourse,
   updateModule,
 } from '../features/courses/coursesSlice.js';
+import { generateQuiz, selectGenCount, selectGenStatus } from '../features/quiz/quizSlice.js';
 
 const DOMAINES = ['hydraulique', 'electrique', 'pneumatique', 'mecanique', 'automatisme', 'securite'];
 const NIVEAUX = ['debutant', 'intermediaire', 'avance', 'expert'];
@@ -219,6 +220,8 @@ function ModulesList({ course, availableContents }) {
 
 function ModuleEditBlock({ module, index, availableContents, onDelete }) {
   const dispatch = useDispatch();
+  const genStatus = useSelector(selectGenStatus);
+  const genCount = useSelector(selectGenCount);
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState({
     title: module.title,
@@ -256,6 +259,13 @@ function ModuleEditBlock({ module, index, availableContents, onDelete }) {
           </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
+          <button
+            onClick={() => dispatch(generateQuiz({ moduleId: module._id }))}
+            disabled={genStatus === 'loading'}
+            className="text-xs text-emerald-600 hover:underline disabled:opacity-50"
+          >
+            {genStatus === 'loading' ? 'Génération…' : 'Générer quiz'}
+          </button>
           <button
             onClick={() => setEditing((v) => !v)}
             className="text-xs text-brand-600 hover:underline"

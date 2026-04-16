@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 
 import ContentPlayer from '../components/ContentPlayer.jsx';
 import {
@@ -90,6 +90,7 @@ export default function CourseDetail() {
 }
 
 function ModuleBlock({ module, index }) {
+  const navigate = useNavigate();
   const [open, setOpen] = useState(index === 0);
   const itemCount = module.items?.length || 0;
 
@@ -162,6 +163,16 @@ function ModuleBlock({ module, index }) {
               Ce module est vide pour l'instant.
             </p>
           )}
+
+          {/* Bouton Quiz */}
+          <div className="mt-4 pt-4 border-t border-slate-200">
+            <button
+              onClick={() => navigate(`/quiz/${module._id}`)}
+              className="bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium py-2 px-5 rounded-lg"
+            >
+              Démarrer le quiz
+            </button>
+          </div>
         </div>
       )}
     </li>
