@@ -5,6 +5,7 @@ import Admin from './pages/Admin.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import HealthCheck from './pages/HealthCheck.jsx';
 import Home from './pages/Home.jsx';
+import LlmTest from './pages/LlmTest.jsx';
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
 
@@ -29,6 +30,14 @@ export default function App() {
         element={
           <ProtectedRoute roles={['admin']}>
             <Admin />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/llm"
+        element={
+          <ProtectedRoute roles={['admin']}>
+            <LlmTest />
           </ProtectedRoute>
         }
       />

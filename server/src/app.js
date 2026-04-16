@@ -6,6 +6,7 @@ import morgan from 'morgan';
 import authRouter from './routes/auth.routes.js';
 import contentRouter from './routes/content.routes.js';
 import healthRouter from './routes/health.routes.js';
+import llmRouter from './routes/llm.routes.js';
 import { errorHandler, notFoundHandler } from './middleware/error.js';
 
 const app = express();
@@ -26,6 +27,7 @@ app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
 app.use('/api/health', healthRouter);
 app.use('/api/auth', authRouter);
 app.use('/api/content', contentRouter);
+app.use('/api/llm', llmRouter);
 
 // Erreurs
 app.use(notFoundHandler);

@@ -101,12 +101,20 @@ export default function Dashboard() {
             <p className="text-sm font-medium text-purple-800 mb-2">
               Actions administrateur
             </p>
-            <Link
-              to="/admin"
-              className="inline-block bg-purple-600 hover:bg-purple-700 text-white text-sm font-medium py-1.5 px-4 rounded-lg transition"
-            >
-              Gérer les contenus
-            </Link>
+            <div className="flex flex-wrap gap-2">
+              <Link
+                to="/admin"
+                className="inline-block bg-purple-600 hover:bg-purple-700 text-white text-sm font-medium py-1.5 px-4 rounded-lg transition"
+              >
+                Gérer les contenus
+              </Link>
+              <Link
+                to="/admin/llm"
+                className="inline-block bg-white border border-purple-300 text-purple-700 hover:bg-purple-100 text-sm font-medium py-1.5 px-4 rounded-lg transition"
+              >
+                Tester le LLM
+              </Link>
+            </div>
           </div>
         )}
 

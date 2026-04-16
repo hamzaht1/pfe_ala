@@ -14,7 +14,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
-from app.routers import health
+from app.routers import health, llm
 
 logging.basicConfig(
     level=logging.INFO,
@@ -66,6 +66,7 @@ async def log_requests(request, call_next):
 
 # Routers
 app.include_router(health.router, prefix="/health", tags=["health"])
+app.include_router(llm.router, prefix="/llm", tags=["llm"])
 
 
 @app.get("/", tags=["root"])
