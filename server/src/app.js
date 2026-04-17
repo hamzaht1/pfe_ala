@@ -10,6 +10,7 @@ import healthRouter from './routes/health.routes.js';
 import llmRouter from './routes/llm.routes.js';
 import moduleFlatRouter, { nestedRouter as moduleNestedRouter } from './routes/module.routes.js';
 import quizRouter from './routes/quiz.routes.js';
+import reviewRouter from './routes/review.routes.js';
 import { errorHandler, notFoundHandler } from './middleware/error.js';
 
 const app = express();
@@ -35,6 +36,7 @@ app.use('/api/courses', courseRouter);
 app.use('/api/courses/:courseId/modules', moduleNestedRouter);
 app.use('/api/modules', moduleFlatRouter);
 app.use('/api', quizRouter);
+app.use('/api', reviewRouter);
 
 // Erreurs
 app.use(notFoundHandler);

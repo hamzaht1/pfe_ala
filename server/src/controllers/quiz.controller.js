@@ -3,6 +3,7 @@ import {
   Module,
   Question,
   QuizSession,
+  ReviewSchedule,
 } from '../models/index.js';
 import aiClient from '../services/aiClient.js';
 import logger from '../config/logger.js';
@@ -208,8 +209,51 @@ export async function submitAnswer(req, res, next) {
         (session.correctAnswers / session.totalQuestions) * 100,
       );
       session.completedAt = new Date();
+      await session.save();
+
+      // SM-2 : calculer la prochaine date de révision
+      try {
+        const existing = await ReviewSchedule.findOne({
+          user: req.user._id,
+          module: session.module,
+        });
+
+        const sm2Input = {
+          score: session.score,
+          easeFactor: existing?.easeFactor || 2.5,
+          interval: existing?.interval || 1,
+          repetitions: existing?.repetitions || 0,
+        };
+
+        const { data: sm2Result } = await aiClient.post(
+          '/assessment/sm2/compute',
+          sm2Input,
+        );
+
+        await ReviewSchedule.findOneAndUpdate(
+          { user: req.user._id, module: session.module },
+          {
+            $set: {
+              easeFactor: sm2Result.ease_factor,
+              interval: sm2Result.interval,
+              repetitions: sm2Result.repetitions,
+              nextReviewDate: new Date(sm2Result.next_review_date),
+              lastReviewDate: new Date(),
+              lastScore: sm2Result.quality,
+            },
+            $inc: { totalReviews: 1 },
+          },
+          { upsert: true, new: true },
+        );
+        logger.info(
+          `SM-2 updated: module=${session.module}, next in ${sm2Result.interval} days`,
+        );
+      } catch (e) {
+        logger.warn(`SM-2 computation failed: ${e.message}`);
+      }
+    } else {
+      await session.save();
     }
-    await session.save();
 
     // IRT : sélection adaptative de la prochaine question
     let nextQuestion = null;

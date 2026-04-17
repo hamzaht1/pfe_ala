@@ -1,7 +1,13 @@
+import { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
 
 import { logoutUser, selectUser } from '../features/auth/authSlice.js';
+import {
+  fetchDueReviews,
+  selectDueReviews,
+  selectDueTotal,
+} from '../features/reviews/reviewsSlice.js';
 
 const ROLE_LABEL = {
   admin: 'Administrateur',
@@ -18,6 +24,12 @@ const ROLE_COLOR = {
 export default function Dashboard() {
   const dispatch = useDispatch();
   const user = useSelector(selectUser);
+  const dueReviews = useSelector(selectDueReviews);
+  const dueTotal = useSelector(selectDueTotal);
+
+  useEffect(() => {
+    dispatch(fetchDueReviews());
+  }, [dispatch]);
 
   return (
     <div className="min-h-screen p-6">
@@ -86,11 +98,36 @@ export default function Dashboard() {
             <p className="text-sm text-slate-500">Parcourir les formations</p>
             <p className="text-xs text-brand-500 mt-3">Accéder →</p>
           </Link>
-          <Placeholder
-            title="Révisions du jour"
-            subtitle="Système SM-2"
-            milestone="Sprint 2"
-          />
+          <div className="bg-white rounded-xl shadow-sm p-5 border border-amber-200">
+            <p className="font-semibold text-amber-700">Révisions du jour</p>
+            {dueTotal === 0 ? (
+              <p className="text-sm text-slate-500 mt-1">
+                Aucune révision à faire. Complétez un quiz pour démarrer la
+                planification SM-2.
+              </p>
+            ) : (
+              <div className="mt-2">
+                <p className="text-sm text-slate-600 mb-2">
+                  {dueTotal} module{dueTotal > 1 ? 's' : ''} à réviser
+                </p>
+                <ul className="space-y-1">
+                  {dueReviews.slice(0, 3).map((r) => (
+                    <li key={r._id} className="text-sm">
+                      <Link
+                        to={r.module ? `/quiz/${r.module._id}` : '#'}
+                        className="text-brand-600 hover:underline"
+                      >
+                        {r.module?.title || 'Module'}
+                      </Link>
+                      <span className="text-xs text-slate-400 ml-2">
+                        intervalle {r.interval}j
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
           <Placeholder
             title="Insights IA"
             subtitle="Recommandations Claude"

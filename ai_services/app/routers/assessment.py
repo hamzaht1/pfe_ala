@@ -8,7 +8,7 @@ from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
-from app.assessment import irt_scorer
+from app.assessment import irt_scorer, sm2
 from app.assessment.quiz_gen import generate_quiz
 from app.core.security import verify_internal_key
 from app.db import client as db_client
@@ -182,4 +182,43 @@ async def irt_update_theta(body: IRTUpdateRequest) -> IRTUpdateResponse:
     return IRTUpdateResponse(
         new_theta=round(new_theta, 4),
         probability_was=round(prob, 4),
+    )
+
+
+# ============================================================
+# SM-2 — révision espacée
+# ============================================================
+
+class SM2ComputeRequest(BaseModel):
+    score: int = Field(..., ge=0, le=100, description="Score du quiz 0-100")
+    ease_factor: float = Field(2.5, alias="easeFactor", ge=1.3)
+    interval: int = Field(1, ge=1)
+    repetitions: int = Field(0, ge=0)
+    model_config = {"populate_by_name": True}
+
+
+class SM2ComputeResponse(BaseModel):
+    quality: int
+    ease_factor: float
+    interval: int
+    repetitions: int
+    next_review_date: str
+
+
+@router.post("/sm2/compute", response_model=SM2ComputeResponse)
+async def sm2_compute(body: SM2ComputeRequest) -> SM2ComputeResponse:
+    """Calcule le prochain intervalle de révision SM-2 à partir d'un score quiz."""
+    quality = sm2.score_to_quality(body.score)
+    state = sm2.compute_sm2(
+        quality=quality,
+        ease_factor=body.ease_factor,
+        interval=body.interval,
+        repetitions=body.repetitions,
+    )
+    return SM2ComputeResponse(
+        quality=quality,
+        ease_factor=state.ease_factor,
+        interval=state.interval,
+        repetitions=state.repetitions,
+        next_review_date=state.next_review_date,
     )
