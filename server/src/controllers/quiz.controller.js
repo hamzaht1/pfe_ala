@@ -72,33 +72,48 @@ export async function startQuiz(req, res, next) {
       return res.status(404).json({ error: 'NotFound', message: 'Module introuvable' });
     }
 
-    // Sélection des questions — pour l'instant random (IRT en M11)
-    const allQuestions = await Question.find({
+    const questionCount = await Question.countDocuments({
       module: moduleId,
       isActive: true,
     });
 
-    if (allQuestions.length === 0) {
+    if (questionCount === 0) {
       return res.status(400).json({
         error: 'NoQuestions',
         message: 'Aucune question pour ce module — générez un quiz d\'abord',
       });
     }
 
-    // Shuffle + cap au nombre demandé
-    const shuffled = allQuestions.sort(() => Math.random() - 0.5);
-    const selected = shuffled.slice(0, Math.min(numQuestions, shuffled.length));
+    const totalQ = Math.min(numQuestions, questionCount);
+
+    // IRT adaptatif : sélectionner la première question optimale via Python
+    let firstQ;
+    try {
+      const { data: irtData } = await aiClient.post('/assessment/irt/next-question', {
+        theta: 0,
+        answeredIds: [],
+        moduleId,
+      });
+      if (irtData.question_id) {
+        firstQ = await Question.findById(irtData.question_id);
+      }
+    } catch (e) {
+      logger.warn(`IRT fallback (Python unreachable): ${e.message}`);
+    }
+    if (!firstQ) {
+      firstQ = await Question.findOne({ module: moduleId, isActive: true });
+    }
 
     const session = await QuizSession.create({
       user: req.user._id,
       module: moduleId,
-      questions: selected.map((q) => q._id),
-      totalQuestions: selected.length,
+      questions: [firstQ._id],
+      totalQuestions: totalQ,
       timeLimitSec,
+      thetaEstimate: 0,
+      thetaHistory: [0],
     });
 
-    // Retourne la première question
-    const firstQ = selected[0];
     return res.status(201).json({
       session: {
         _id: session._id,
@@ -169,6 +184,22 @@ export async function submitAnswer(req, res, next) {
     session.timeSpentSec += Math.round(timeSpentMs / 1000);
     session.currentIndex += 1;
 
+    // IRT : mise à jour theta
+    let currentTheta = session.thetaEstimate || 0;
+    try {
+      const { data: irtUpdate } = await aiClient.post('/assessment/irt/update-theta', {
+        theta: currentTheta,
+        difficulty: question.difficulty,
+        isCorrect,
+      });
+      currentTheta = irtUpdate.new_theta;
+    } catch {
+      // Fallback simple : +0.3 si correct, -0.3 sinon
+      currentTheta += isCorrect ? 0.3 : -0.3;
+    }
+    session.thetaEstimate = currentTheta;
+    session.thetaHistory.push(currentTheta);
+
     const isLastQuestion = session.currentIndex >= session.totalQuestions;
 
     if (isLastQuestion) {
@@ -180,12 +211,39 @@ export async function submitAnswer(req, res, next) {
     }
     await session.save();
 
-    // Prochaine question (si pas fini)
+    // IRT : sélection adaptative de la prochaine question
     let nextQuestion = null;
     if (!isLastQuestion) {
-      const nextId = session.questions[session.currentIndex];
-      const nextQ = await Question.findById(nextId);
-      nextQuestion = nextQ ? sanitizeQuestion(nextQ) : null;
+      const answeredIds = session.questions.map((q) => q.toString());
+      try {
+        const { data: irtNext } = await aiClient.post('/assessment/irt/next-question', {
+          theta: currentTheta,
+          answeredIds,
+          moduleId: session.module.toString(),
+        });
+        if (irtNext.question_id) {
+          const nextQ = await Question.findById(irtNext.question_id);
+          if (nextQ) {
+            session.questions.push(nextQ._id);
+            await session.save();
+            nextQuestion = sanitizeQuestion(nextQ);
+          }
+        }
+      } catch {
+        // Fallback : question random non encore posée
+      }
+      if (!nextQuestion) {
+        const fallback = await Question.findOne({
+          module: session.module,
+          isActive: true,
+          _id: { $nin: session.questions },
+        });
+        if (fallback) {
+          session.questions.push(fallback._id);
+          await session.save();
+          nextQuestion = sanitizeQuestion(fallback);
+        }
+      }
     }
 
     return res.json({

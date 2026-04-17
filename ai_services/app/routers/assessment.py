@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 import logging
+from typing import Any
 
 from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 
+from app.assessment import irt_scorer
 from app.assessment.quiz_gen import generate_quiz
 from app.core.security import verify_internal_key
 from app.db import client as db_client
@@ -112,4 +114,72 @@ async def generate_quiz_endpoint(body: GenerateQuizRequest) -> GenerateQuizRespo
     return GenerateQuizResponse(
         generated=len(questions_data),
         module_id=body.module_id,
+    )
+
+
+# ============================================================
+# IRT — sélection adaptative de la prochaine question
+# ============================================================
+
+class IRTNextRequest(BaseModel):
+    theta: float = Field(0.0, ge=-4.0, le=4.0)
+    answered_ids: list[str] = Field(default_factory=list)
+    module_id: str = Field(..., alias="moduleId", min_length=24, max_length=24)
+    model_config = {"populate_by_name": True}
+
+
+class IRTNextResponse(BaseModel):
+    question_id: str | None
+    theta: float
+
+
+class IRTUpdateRequest(BaseModel):
+    theta: float = Field(0.0, ge=-4.0, le=4.0)
+    difficulty: float = Field(0.5, ge=0.0, le=1.0)
+    is_correct: bool = Field(..., alias="isCorrect")
+    model_config = {"populate_by_name": True}
+
+
+class IRTUpdateResponse(BaseModel):
+    new_theta: float
+    probability_was: float
+
+
+@router.post("/irt/next-question", response_model=IRTNextResponse)
+async def irt_next_question(body: IRTNextRequest) -> IRTNextResponse:
+    """Sélectionne la prochaine question optimale selon IRT-Rasch."""
+    if not db_client.is_connected():
+        raise HTTPException(503, "MongoDB non connecté")
+
+    answered_oids = [ObjectId(aid) for aid in body.answered_ids if len(aid) == 24]
+    questions_col = db_client.db()["questions"]
+
+    cursor = questions_col.find({
+        "module": ObjectId(body.module_id),
+        "isActive": True,
+        "_id": {"$nin": answered_oids},
+    })
+    candidates: list[dict[str, Any]] = []
+    async for q in cursor:
+        candidates.append({
+            "_id": str(q["_id"]),
+            "difficulty": q.get("difficulty", 0.5),
+        })
+
+    chosen = irt_scorer.select_next_question(body.theta, candidates)
+    return IRTNextResponse(
+        question_id=chosen["_id"] if chosen else None,
+        theta=body.theta,
+    )
+
+
+@router.post("/irt/update-theta", response_model=IRTUpdateResponse)
+async def irt_update_theta(body: IRTUpdateRequest) -> IRTUpdateResponse:
+    """Met à jour theta après une réponse."""
+    b = irt_scorer._b_from_difficulty(body.difficulty)
+    prob = irt_scorer.probability_correct(body.theta, b)
+    new_theta = irt_scorer.update_theta(body.theta, b, body.is_correct)
+    return IRTUpdateResponse(
+        new_theta=round(new_theta, 4),
+        probability_was=round(prob, 4),
     )
