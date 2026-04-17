@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
+import api from '../lib/api.js';
 import ContentPlayer from '../components/ContentPlayer.jsx';
 import {
   clearCourseDetail,
@@ -18,10 +19,28 @@ export default function CourseDetail() {
   const status = useSelector(selectCourseDetailStatus);
   const error = useSelector(selectCoursesError);
 
+  const [progressMap, setProgressMap] = useState({});
+
   useEffect(() => {
     dispatch(fetchCourseBySlug(slug));
     return () => dispatch(clearCourseDetail());
   }, [dispatch, slug]);
+
+  // Charger la progression de l'utilisateur sur ce course
+  useEffect(() => {
+    if (course?._id) {
+      api
+        .get(`/courses/${course._id}/progress`)
+        .then(({ data }) => {
+          const map = {};
+          for (const p of data.progress || []) {
+            map[p.moduleId] = p;
+          }
+          setProgressMap(map);
+        })
+        .catch(() => {});
+    }
+  }, [course?._id]);
 
   if (status === 'loading' || !course) {
     return (
@@ -81,7 +100,12 @@ export default function CourseDetail() {
 
         <ol className="space-y-4">
           {course.modules?.map((mod, idx) => (
-            <ModuleBlock key={mod._id} module={mod} index={idx} />
+            <ModuleBlock
+              key={mod._id}
+              module={mod}
+              index={idx}
+              progress={progressMap[mod._id]}
+            />
           ))}
         </ol>
       </div>
@@ -89,22 +113,41 @@ export default function CourseDetail() {
   );
 }
 
-function ModuleBlock({ module, index }) {
+function ModuleBlock({ module, index, progress }) {
   const navigate = useNavigate();
-  const [open, setOpen] = useState(index === 0);
+  const isLocked = progress?.status === 'locked';
+  const isCompleted = progress?.status === 'completed';
+  const [open, setOpen] = useState(index === 0 && !isLocked);
   const itemCount = module.items?.length || 0;
 
   return (
-    <li className="bg-white rounded-xl shadow-sm overflow-hidden">
+    <li
+      className={`bg-white rounded-xl shadow-sm overflow-hidden ${
+        isLocked ? 'opacity-60' : ''
+      }`}
+    >
       <button
-        onClick={() => setOpen((v) => !v)}
-        className="w-full flex items-center justify-between p-5 hover:bg-slate-50"
+        onClick={() => !isLocked && setOpen((v) => !v)}
+        disabled={isLocked}
+        className={`w-full flex items-center justify-between p-5 ${
+          isLocked ? 'cursor-not-allowed' : 'hover:bg-slate-50'
+        }`}
       >
         <div className="text-left">
           <div className="flex items-center gap-2">
             <span className="text-xs font-medium text-slate-400">
-              Module {index + 1}
+              {isLocked ? '🔒' : isCompleted ? '✓' : ''} Module {index + 1}
             </span>
+            {isCompleted && progress?.bestScore != null && (
+              <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">
+                {progress.bestScore}%
+              </span>
+            )}
+            {isLocked && (
+              <span className="text-xs bg-slate-200 text-slate-500 px-2 py-0.5 rounded-full">
+                Prérequis non validé
+              </span>
+            )}
             {module.isPublished === false && (
               <span className="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full">
                 Brouillon

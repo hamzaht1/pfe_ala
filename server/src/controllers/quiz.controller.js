@@ -1,6 +1,7 @@
 import {
   Answer,
   Module,
+  Progress,
   Question,
   QuizSession,
   ReviewSchedule,
@@ -250,6 +251,38 @@ export async function submitAnswer(req, res, next) {
         );
       } catch (e) {
         logger.warn(`SM-2 computation failed: ${e.message}`);
+      }
+
+      // Progress : MAJ best score + statut
+      try {
+        const mod = await Module.findById(session.module);
+        const passingScore = mod?.passingScore || 70;
+        const passed = session.score >= passingScore;
+        const existing = await Progress.findOne({
+          user: req.user._id,
+          module: session.module,
+        });
+
+        const update = {
+          lastAttemptAt: new Date(),
+        };
+        if (!existing || session.score > (existing.bestScore || 0)) {
+          update.bestScore = session.score;
+        }
+        if (passed) {
+          update.status = 'completed';
+          if (!existing?.completedAt) update.completedAt = new Date();
+        } else if (!existing || existing.status === 'available') {
+          update.status = 'in_progress';
+        }
+
+        await Progress.findOneAndUpdate(
+          { user: req.user._id, module: session.module },
+          { $set: update, $inc: { attempts: 1 }, $setOnInsert: { course: mod?.course } },
+          { upsert: true },
+        );
+      } catch (e) {
+        logger.warn(`Progress update failed: ${e.message}`);
       }
     } else {
       await session.save();

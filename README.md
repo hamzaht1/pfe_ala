@@ -63,7 +63,15 @@ Projet de fin d'études (PFE) — application web de formation continue pour tec
 - [x] **M7** — Bibliothèque cours (grille + filtres) + CourseDetail + admin CRUD + Video.js + react-pdf
 - [x] **M8** — Transcription Groq Whisper async + génération WebVTT + sous-titres Video.js
 
-**Sprint 1 terminé** — toute l'infrastructure fonctionnelle est en place : auth, contenu, bibliothèque, upload, pipeline PDF avec RAG-ready embeddings, transcription vidéo avec sous-titres.
+**Sprint 1 terminé** — auth, contenu, bibliothèque, upload, pipeline PDF, transcription vidéo.
+
+- [x] **M9** — Quiz models + LLM quiz generation (MCQ + vrai/faux)
+- [x] **M10** — Quiz player (feedback + score + résultats)
+- [x] **M11** — IRT Rasch adaptatif (theta estimation + optimal selection)
+- [x] **M12** — SM-2 révision espacée + "Révisions du jour"
+- [x] **M13** — Progress tracking + prérequis + verrouillage visuel
+
+**Sprint 2 terminé** — quiz adaptatifs IRT, révision espacée SM-2, génération LLM, parcours avec prérequis.
 
 Voir [`SETUP.md`](./SETUP.md) pour le détail de chaque étape.
 
