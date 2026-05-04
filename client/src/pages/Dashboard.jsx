@@ -161,7 +161,10 @@ export default function Dashboard() {
           </div>
         )}
 
-        <div className="mt-6 text-xs text-slate-400">
+        <div className="mt-6 flex flex-wrap gap-4 text-xs text-slate-400">
+          <Link to="/insights" className="hover:underline text-brand-600">
+            → Voir tous mes insights IA
+          </Link>
           <Link to="/health" className="hover:underline">
             → Vérifier la santé des services
           </Link>

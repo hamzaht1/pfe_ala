@@ -9,6 +9,7 @@ import QuizPage from './pages/QuizPage.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import HealthCheck from './pages/HealthCheck.jsx';
 import Home from './pages/Home.jsx';
+import Insights from './pages/Insights.jsx';
 import Library from './pages/Library.jsx';
 import LlmTest from './pages/LlmTest.jsx';
 import Login from './pages/Login.jsx';
@@ -35,6 +36,14 @@ export default function App() {
         element={
           <ProtectedRoute>
             <Library />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/insights"
+        element={
+          <ProtectedRoute>
+            <Insights />
           </ProtectedRoute>
         }
       />
