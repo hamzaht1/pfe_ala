@@ -74,6 +74,7 @@ Projet de fin d'études (PFE) — application web de formation continue pour tec
 **Sprint 2 terminé** — quiz adaptatifs IRT, révision espacée SM-2, génération LLM, parcours avec prérequis.
 
 - [x] **M14** Recommender LLM : top-3 cours pour l'apprenant via profil + historique + cours candidats (cache Redis 6h)
+- [x] **M15** Gap analysis : agrégation des Answer → topics faibles + sévérité + modules à rejouer (cache Redis 24h)
 
 Voir [`SETUP.md`](./SETUP.md) pour le détail de chaque étape.
 

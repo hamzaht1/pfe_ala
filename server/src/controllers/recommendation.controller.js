@@ -1,4 +1,4 @@
-import { Course } from '../models/index.js';
+import { Course, Module } from '../models/index.js';
 import aiClient from '../services/aiClient.js';
 import logger from '../config/logger.js';
 
@@ -63,6 +63,76 @@ export async function getCourseRecommendations(req, res, next) {
 
     return res.json({
       recommendations: enriched,
+      cached: aiData.cached,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+/**
+ * GET /api/recommendations/gap-analysis?refresh=0
+ * Renvoie le diagnostic des lacunes de l'utilisateur courant + modules à rejouer.
+ */
+export async function getGapAnalysis(req, res, next) {
+  try {
+    const forceRefresh = req.query.refresh === '1';
+
+    let aiData;
+    try {
+      const { data } = await aiClient.post('/recommendations/gap-analysis', {
+        userId: req.user._id.toString(),
+        forceRefresh,
+      });
+      aiData = data;
+    } catch (err) {
+      if (err.response) {
+        return res.status(err.response.status).json({
+          error: 'AIServiceError',
+          message: err.response.data?.detail || err.message,
+        });
+      }
+      logger.warn(`Gap analysis Python unreachable: ${err.message}`);
+      return res.status(503).json({
+        error: 'AIServiceUnavailable',
+        message: 'Service indisponible',
+      });
+    }
+
+    const allModuleIds = (aiData.weak_topics || []).flatMap(
+      (t) => t.recommended_module_ids || [],
+    );
+    const uniqueIds = [...new Set(allModuleIds)];
+
+    let modulesById = new Map();
+    if (uniqueIds.length > 0) {
+      const modules = await Module.find({ _id: { $in: uniqueIds } })
+        .select('title course')
+        .populate('course', 'slug title')
+        .lean();
+      modulesById = new Map(modules.map((m) => [m._id.toString(), m]));
+    }
+
+    const weakTopics = (aiData.weak_topics || []).map((t) => ({
+      topic: t.topic,
+      severity: t.severity,
+      errorRate: t.error_rate,
+      why: t.why,
+      recommendedModules: (t.recommended_module_ids || [])
+        .map((id) => modulesById.get(id))
+        .filter(Boolean)
+        .map((m) => ({
+          _id: m._id,
+          title: m.title,
+          courseSlug: m.course?.slug,
+          courseTitle: m.course?.title,
+        })),
+    }));
+
+    return res.json({
+      summary: aiData.summary,
+      weakTopics,
+      answeredTotal: aiData.answered_total,
       cached: aiData.cached,
     });
   } catch (err) {

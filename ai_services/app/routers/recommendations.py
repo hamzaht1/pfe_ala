@@ -12,6 +12,7 @@ from app.core import cache
 from app.core.security import verify_internal_key
 from app.db import client as db_client
 from app.llm.client import Provider
+from app.recommender.gap_analysis import analyze_gaps
 from app.recommender.recommender import recommend_courses
 
 logger = logging.getLogger(__name__)
@@ -154,5 +155,184 @@ async def recommend_courses_endpoint(
     return RecommendCoursesResponse(
         user_id=body.user_id,
         recommendations=[RecommendationItem(**r) for r in recos],
+        cached=False,
+    )
+
+
+# ============================================================
+# Gap analysis — repère les topics faibles à partir des Answer
+# ============================================================
+
+_GAP_CACHE_TTL = 24 * 3600  # 24h (les stats bougent peu)
+_GAP_MIN_ANSWERS = 5  # minimum de réponses pour analyser
+
+
+class GapAnalysisRequest(BaseModel):
+    user_id: str = Field(..., alias="userId", min_length=24, max_length=24)
+    provider: Provider = Provider.OPENROUTER
+    force_refresh: bool = Field(False, alias="forceRefresh")
+    model_config = {"populate_by_name": True}
+
+
+class WeakTopicItem(BaseModel):
+    topic: str
+    severity: str
+    error_rate: int
+    why: str
+    recommended_module_ids: list[str]
+
+
+class GapAnalysisResponse(BaseModel):
+    user_id: str
+    summary: str
+    weak_topics: list[WeakTopicItem]
+    answered_total: int
+    cached: bool
+
+
+async def _aggregate_user_answers(user_id: str) -> dict[str, Any]:
+    """Calcule les stats par module + un échantillon de questions ratées."""
+    oid = ObjectId(user_id)
+    sessions_col = db_client.db()["quizsessions"]
+    answers_col = db_client.db()["answers"]
+    questions_col = db_client.db()["questions"]
+    modules_col = db_client.db()["modules"]
+    courses_col = db_client.db()["courses"]
+
+    # Sessions de l'utilisateur
+    session_ids: list[ObjectId] = []
+    async for s in sessions_col.find({"user": oid}, {"_id": 1}):
+        session_ids.append(s["_id"])
+
+    if not session_ids:
+        return {"module_stats": [], "wrong_samples": [], "answered_total": 0}
+
+    # Toutes les réponses
+    answers: list[dict[str, Any]] = []
+    async for a in answers_col.find({"session": {"$in": session_ids}}):
+        answers.append(a)
+
+    if not answers:
+        return {"module_stats": [], "wrong_samples": [], "answered_total": 0}
+
+    question_ids = list({a["question"] for a in answers})
+    questions: dict[ObjectId, dict[str, Any]] = {}
+    async for q in questions_col.find({"_id": {"$in": question_ids}}):
+        questions[q["_id"]] = q
+
+    # Agrégation par module
+    by_module: dict[ObjectId, dict[str, Any]] = {}
+    wrong_samples: list[dict[str, Any]] = []
+    for a in answers:
+        q = questions.get(a["question"])
+        if not q:
+            continue
+        mid = q.get("module")
+        if mid is None:
+            continue
+        bucket = by_module.setdefault(
+            mid,
+            {"answered": 0, "wrong": 0, "domaine": q.get("domaine"), "niveau": q.get("niveau")},
+        )
+        bucket["answered"] += 1
+        if not a.get("isCorrect"):
+            bucket["wrong"] += 1
+            if len(wrong_samples) < 20:
+                wrong_samples.append(
+                    {
+                        "text": q.get("text", "")[:200],
+                        "domaine": q.get("domaine"),
+                        "niveau": q.get("niveau"),
+                    }
+                )
+
+    if not by_module:
+        return {"module_stats": [], "wrong_samples": [], "answered_total": len(answers)}
+
+    # Enrichir avec titres modules
+    module_titles: dict[ObjectId, str] = {}
+    async for m in modules_col.find({"_id": {"$in": list(by_module.keys())}}):
+        module_titles[m["_id"]] = m.get("title", "?")
+        # Si domaine pas sur la question, prendre celui du course
+        if not by_module[m["_id"]]["domaine"]:
+            course = await courses_col.find_one({"_id": m.get("course")})
+            if course:
+                by_module[m["_id"]]["domaine"] = course.get("domaine")
+                by_module[m["_id"]]["niveau"] = course.get("niveau")
+
+    module_stats = []
+    for mid, stats in by_module.items():
+        if stats["answered"] == 0:
+            continue
+        error_rate = round(100 * stats["wrong"] / stats["answered"])
+        module_stats.append(
+            {
+                "module_id": str(mid),
+                "module_title": module_titles.get(mid, "?"),
+                "domaine": stats["domaine"],
+                "niveau": stats["niveau"],
+                "answered": stats["answered"],
+                "wrong": stats["wrong"],
+                "error_rate": error_rate,
+            }
+        )
+
+    module_stats.sort(key=lambda s: s["error_rate"], reverse=True)
+    return {
+        "module_stats": module_stats,
+        "wrong_samples": wrong_samples,
+        "answered_total": len(answers),
+    }
+
+
+@router.post("/gap-analysis", response_model=GapAnalysisResponse)
+async def gap_analysis_endpoint(body: GapAnalysisRequest) -> GapAnalysisResponse:
+    """Analyse des lacunes pour un apprenant. Cache 24h."""
+    if not db_client.is_connected():
+        raise HTTPException(503, "MongoDB non connecté")
+
+    cache_key = cache.make_key("reco:gap", body.user_id)
+    if not body.force_refresh:
+        cached = await cache.get(cache_key)
+        if cached:
+            return GapAnalysisResponse(
+                user_id=body.user_id,
+                summary=cached["summary"],
+                weak_topics=[WeakTopicItem(**t) for t in cached["weak_topics"]],
+                answered_total=cached["answered_total"],
+                cached=True,
+            )
+
+    agg = await _aggregate_user_answers(body.user_id)
+    if agg["answered_total"] < _GAP_MIN_ANSWERS:
+        return GapAnalysisResponse(
+            user_id=body.user_id,
+            summary=(
+                f"Pas encore assez de réponses ({agg['answered_total']}/{_GAP_MIN_ANSWERS}) "
+                f"pour analyser tes lacunes. Termine quelques quiz pour démarrer."
+            ),
+            weak_topics=[],
+            answered_total=agg["answered_total"],
+            cached=False,
+        )
+
+    result = await analyze_gaps(
+        module_stats=agg["module_stats"],
+        wrong_samples=agg["wrong_samples"],
+        provider=body.provider,
+    )
+
+    payload = {
+        "summary": result["summary"],
+        "weak_topics": result["weak_topics"],
+        "answered_total": agg["answered_total"],
+    }
+    await cache.set(cache_key, payload, ttl_seconds=_GAP_CACHE_TTL)
+
+    return GapAnalysisResponse(
+        user_id=body.user_id,
+        summary=result["summary"],
+        weak_topics=[WeakTopicItem(**t) for t in result["weak_topics"]],
+        answered_total=agg["answered_total"],
         cached=False,
     )

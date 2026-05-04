@@ -3,6 +3,7 @@ import { configureStore } from '@reduxjs/toolkit';
 import authReducer from '../features/auth/authSlice.js';
 import contentReducer from '../features/content/contentSlice.js';
 import coursesReducer from '../features/courses/coursesSlice.js';
+import gapsReducer from '../features/gaps/gapsSlice.js';
 import healthReducer from '../features/health/healthSlice.js';
 import llmReducer from '../features/llm/llmSlice.js';
 import quizReducer from '../features/quiz/quizSlice.js';
@@ -14,6 +15,7 @@ export const store = configureStore({
     auth: authReducer,
     content: contentReducer,
     courses: coursesReducer,
+    gaps: gapsReducer,
     health: healthReducer,
     llm: llmReducer,
     quiz: quizReducer,
