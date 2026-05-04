@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
 
+import RecommendationsCard from '../components/RecommendationsCard.jsx';
 import { logoutUser, selectUser } from '../features/auth/authSlice.js';
 import {
   fetchDueReviews,
@@ -128,11 +129,7 @@ export default function Dashboard() {
               </div>
             )}
           </div>
-          <Placeholder
-            title="Insights IA"
-            subtitle="Recommandations Claude"
-            milestone="Sprint 3"
-          />
+          <RecommendationsCard />
         </div>
 
         {/* Liens admin */}
@@ -174,12 +171,3 @@ export default function Dashboard() {
   );
 }
 
-function Placeholder({ title, subtitle, milestone }) {
-  return (
-    <div className="bg-white rounded-xl shadow-sm p-5 border border-dashed border-slate-200">
-      <p className="font-semibold text-slate-700">{title}</p>
-      <p className="text-sm text-slate-500">{subtitle}</p>
-      <p className="text-xs text-brand-500 mt-3">À implémenter — {milestone}</p>
-    </div>
-  );
-}

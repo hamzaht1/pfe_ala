@@ -18,6 +18,7 @@ from app.db import client as db_client
 from app.routers import assessment as assessment_router
 from app.routers import content as content_router
 from app.routers import health, llm
+from app.routers import recommendations as recommendations_router
 from app.routers import transcription as transcription_router
 
 logging.basicConfig(
@@ -79,6 +80,9 @@ app.include_router(
 )
 app.include_router(
     assessment_router.router, prefix="/assessment", tags=["assessment"],
+)
+app.include_router(
+    recommendations_router.router, prefix="/recommendations", tags=["recommendations"],
 )
 
 

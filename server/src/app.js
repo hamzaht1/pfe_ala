@@ -11,6 +11,7 @@ import llmRouter from './routes/llm.routes.js';
 import moduleFlatRouter, { nestedRouter as moduleNestedRouter } from './routes/module.routes.js';
 import quizRouter from './routes/quiz.routes.js';
 import progressRouter from './routes/progress.routes.js';
+import recommendationRouter from './routes/recommendation.routes.js';
 import reviewRouter from './routes/review.routes.js';
 import { errorHandler, notFoundHandler } from './middleware/error.js';
 
@@ -39,6 +40,7 @@ app.use('/api/modules', moduleFlatRouter);
 app.use('/api', quizRouter);
 app.use('/api', reviewRouter);
 app.use('/api', progressRouter);
+app.use('/api', recommendationRouter);
 
 // Erreurs
 app.use(notFoundHandler);
