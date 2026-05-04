@@ -86,6 +86,8 @@ Projet de fin d'études (PFE) — application web de formation continue pour tec
 
 **Sprint 4 terminé** — notifications, analytics admin, polish UX.
 
+- [x] **M21** Tests : pytest (SM-2 + IRT + readiness, 31 tests) + node --test (tokens JWT + scoring quiz, 16 tests) + Vitest (composants UI, 8 tests) = 55 tests verts
+
 Voir [`SETUP.md`](./SETUP.md) pour le détail de chaque étape.
 
 ## Licence
