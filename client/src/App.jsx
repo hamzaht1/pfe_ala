@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import Admin from './pages/Admin.jsx';
+import AdminAnalytics from './pages/AdminAnalytics.jsx';
 import AdminCourseEdit from './pages/AdminCourseEdit.jsx';
 import AdminCourses from './pages/AdminCourses.jsx';
 import CourseDetail from './pages/CourseDetail.jsx';
@@ -94,6 +95,14 @@ export default function App() {
         element={
           <ProtectedRoute roles={['admin']}>
             <LlmTest />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/admin/analytics"
+        element={
+          <ProtectedRoute roles={['admin']}>
+            <AdminAnalytics />
           </ProtectedRoute>
         }
       />

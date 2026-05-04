@@ -1,5 +1,6 @@
 import { configureStore } from '@reduxjs/toolkit';
 
+import analyticsReducer from '../features/analytics/analyticsSlice.js';
 import authReducer from '../features/auth/authSlice.js';
 import contentReducer from '../features/content/contentSlice.js';
 import coursesReducer from '../features/courses/coursesSlice.js';
@@ -14,6 +15,7 @@ import reviewsReducer from '../features/reviews/reviewsSlice.js';
 
 export const store = configureStore({
   reducer: {
+    analytics: analyticsReducer,
     auth: authReducer,
     content: contentReducer,
     courses: coursesReducer,

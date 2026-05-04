@@ -156,6 +156,12 @@ export default function Dashboard() {
                 Gérer les formations
               </Link>
               <Link
+                to="/admin/analytics"
+                className="inline-block bg-purple-600 hover:bg-purple-700 text-white text-sm font-medium py-1.5 px-4 rounded-lg transition"
+              >
+                Analytics
+              </Link>
+              <Link
                 to="/admin/llm"
                 className="inline-block bg-white border border-purple-300 text-purple-700 hover:bg-purple-100 text-sm font-medium py-1.5 px-4 rounded-lg transition"
               >

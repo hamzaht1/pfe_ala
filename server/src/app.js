@@ -3,6 +3,7 @@ import express from 'express';
 import helmet from 'helmet';
 import morgan from 'morgan';
 
+import adminRouter from './routes/admin.routes.js';
 import authRouter from './routes/auth.routes.js';
 import contentRouter from './routes/content.routes.js';
 import courseRouter from './routes/course.routes.js';
@@ -43,6 +44,7 @@ app.use('/api', reviewRouter);
 app.use('/api', progressRouter);
 app.use('/api', recommendationRouter);
 app.use('/api', notificationRouter);
+app.use('/api', adminRouter);
 
 // Erreurs
 app.use(notFoundHandler);
