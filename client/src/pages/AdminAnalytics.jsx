@@ -2,14 +2,19 @@ import { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
 
+import Breadcrumbs from '../components/ui/Breadcrumbs.jsx';
+import ErrorBanner from '../components/ui/ErrorBanner.jsx';
+import LoadingSkeleton from '../components/ui/LoadingSkeleton.jsx';
 import {
   fetchAdminAnalytics,
   selectAnalytics,
   selectAnalyticsError,
   selectAnalyticsStatus,
 } from '../features/analytics/analyticsSlice.js';
+import usePageTitle from '../lib/usePageTitle.js';
 
 export default function AdminAnalytics() {
+  usePageTitle('Analytics admin');
   const dispatch = useDispatch();
   const data = useSelector(selectAnalytics);
   const status = useSelector(selectAnalyticsStatus);
@@ -22,6 +27,13 @@ export default function AdminAnalytics() {
   return (
     <div className="min-h-screen p-6">
       <div className="max-w-5xl mx-auto">
+        <Breadcrumbs
+          items={[
+            { label: 'Tableau de bord', to: '/dashboard' },
+            { label: 'Admin', to: '/admin' },
+            { label: 'Analytics' },
+          ]}
+        />
         <div className="flex items-center justify-between mb-6">
           <Link to="/admin" className="text-sm text-slate-600 hover:underline">
             &larr; Espace admin
@@ -46,10 +58,16 @@ export default function AdminAnalytics() {
         </header>
 
         {status === 'loading' && (
-          <p className="text-sm text-slate-500">Chargement…</p>
+          <div className="space-y-4">
+            <LoadingSkeleton variant="card" count={4} />
+            <LoadingSkeleton variant="list" count={5} />
+          </div>
         )}
         {status === 'error' && (
-          <p className="text-sm text-red-600">{error}</p>
+          <ErrorBanner
+            message={error}
+            onRetry={() => dispatch(fetchAdminAnalytics())}
+          />
         )}
 
         {data && (

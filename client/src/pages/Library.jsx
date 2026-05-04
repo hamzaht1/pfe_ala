@@ -2,11 +2,17 @@ import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
 
+import Breadcrumbs from '../components/ui/Breadcrumbs.jsx';
+import EmptyState from '../components/ui/EmptyState.jsx';
+import ErrorBanner from '../components/ui/ErrorBanner.jsx';
+import LoadingSkeleton from '../components/ui/LoadingSkeleton.jsx';
 import {
   fetchCourses,
   selectCourses,
+  selectCoursesError,
   selectCoursesListStatus,
 } from '../features/courses/coursesSlice.js';
+import usePageTitle from '../lib/usePageTitle.js';
 
 const DOMAINES = [
   { value: '', label: 'Tous domaines' },
@@ -27,9 +33,11 @@ const NIVEAUX = [
 ];
 
 export default function Library() {
+  usePageTitle('Bibliothèque');
   const dispatch = useDispatch();
   const courses = useSelector(selectCourses);
   const status = useSelector(selectCoursesListStatus);
+  const error = useSelector(selectCoursesError);
 
   const [filters, setFilters] = useState({ q: '', domaine: '', niveau: '' });
 
@@ -47,9 +55,17 @@ export default function Library() {
   const update = (k) => (e) =>
     setFilters((prev) => ({ ...prev, [k]: e.target.value }));
 
+  const hasFilters = filters.q || filters.domaine || filters.niveau;
+
   return (
     <div className="min-h-screen p-6">
       <div className="max-w-6xl mx-auto">
+        <Breadcrumbs
+          items={[
+            { label: 'Tableau de bord', to: '/dashboard' },
+            { label: 'Bibliothèque' },
+          ]}
+        />
         <div className="flex items-center justify-between mb-6">
           <div>
             <h1 className="text-2xl font-bold text-brand-700">Bibliothèque</h1>
@@ -69,12 +85,14 @@ export default function Library() {
             placeholder="Rechercher…"
             value={filters.q}
             onChange={update('q')}
+            aria-label="Rechercher un cours"
             className="border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500"
           />
           <select
             value={filters.domaine}
             onChange={update('domaine')}
-            className="border border-slate-300 rounded-lg px-3 py-2"
+            aria-label="Filtrer par domaine"
+            className="border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500"
           >
             {DOMAINES.map((d) => (
               <option key={d.value} value={d.value}>
@@ -85,7 +103,8 @@ export default function Library() {
           <select
             value={filters.niveau}
             onChange={update('niveau')}
-            className="border border-slate-300 rounded-lg px-3 py-2"
+            aria-label="Filtrer par niveau"
+            className="border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand-500"
           >
             {NIVEAUX.map((n) => (
               <option key={n.value} value={n.value}>
@@ -95,22 +114,50 @@ export default function Library() {
           </select>
         </div>
 
-        {/* Grille */}
-        {status === 'loading' && (
-          <p className="text-sm text-slate-500">Chargement…</p>
+        {status === 'error' && (
+          <ErrorBanner
+            message={error?.message}
+            onRetry={() => dispatch(fetchCourses({ limit: 24 }))}
+            className="mb-6"
+          />
         )}
+
+        {status === 'loading' && <LoadingSkeleton variant="card" count={6} />}
 
         {status === 'ok' && courses.length === 0 && (
-          <div className="bg-white rounded-xl shadow-sm p-8 text-center text-slate-500">
-            Aucune formation ne correspond à ces filtres.
-          </div>
+          <EmptyState
+            icon="🔍"
+            title={
+              hasFilters
+                ? 'Aucune formation ne correspond à ces filtres'
+                : 'Aucune formation publiée pour le moment'
+            }
+            description={
+              hasFilters
+                ? 'Essaie de retirer un filtre ou modifier ta recherche.'
+                : 'Les administrateurs publieront bientôt du contenu.'
+            }
+            action={
+              hasFilters ? (
+                <button
+                  type="button"
+                  onClick={() => setFilters({ q: '', domaine: '', niveau: '' })}
+                  className="text-sm bg-brand-600 hover:bg-brand-700 text-white font-medium py-2 px-4 rounded-lg"
+                >
+                  Réinitialiser les filtres
+                </button>
+              ) : null
+            }
+          />
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {courses.map((c) => (
-            <CourseCard key={c._id} course={c} />
-          ))}
-        </div>
+        {status === 'ok' && courses.length > 0 && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {courses.map((c) => (
+              <CourseCard key={c._id} course={c} />
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -120,7 +167,7 @@ function CourseCard({ course }) {
   return (
     <Link
       to={`/library/${course.slug}`}
-      className="bg-white rounded-xl shadow-sm hover:shadow-md transition p-5 flex flex-col gap-2 border border-transparent hover:border-brand-200"
+      className="bg-white rounded-xl shadow-sm hover:shadow-md transition p-5 flex flex-col gap-2 border border-transparent hover:border-brand-200 focus:outline-none focus:ring-2 focus:ring-brand-500"
     >
       <div className="flex items-center gap-2">
         <Tag color="blue">{course.domaine}</Tag>

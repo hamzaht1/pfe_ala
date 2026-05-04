@@ -2,6 +2,9 @@ import { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
 
+import Breadcrumbs from '../components/ui/Breadcrumbs.jsx';
+import EmptyState from '../components/ui/EmptyState.jsx';
+import LoadingSkeleton from '../components/ui/LoadingSkeleton.jsx';
 import {
   fetchGapAnalysis,
   selectGapsAnsweredTotal,
@@ -18,6 +21,7 @@ import {
   selectRecommendationsError,
   selectRecommendationsStatus,
 } from '../features/recommendations/recommendationsSlice.js';
+import usePageTitle from '../lib/usePageTitle.js';
 
 const SEVERITY_STYLE = {
   low: 'bg-green-100 text-green-700',
@@ -32,6 +36,7 @@ const SEVERITY_LABEL = {
 };
 
 export default function Insights() {
+  usePageTitle('Mes insights');
   const dispatch = useDispatch();
 
   const recos = useSelector(selectRecommendations);
@@ -59,6 +64,12 @@ export default function Insights() {
   return (
     <div className="min-h-screen p-6">
       <div className="max-w-4xl mx-auto">
+        <Breadcrumbs
+          items={[
+            { label: 'Tableau de bord', to: '/dashboard' },
+            { label: 'Mes insights' },
+          ]}
+        />
         <div className="flex items-center justify-between mb-6">
           <Link to="/dashboard" className="text-sm text-slate-600 hover:underline">
             &larr; Tableau de bord
@@ -89,7 +100,7 @@ export default function Insights() {
             Synthèse globale
           </p>
           {gapStatus === 'loading' && (
-            <p className="text-sm text-slate-500">Analyse en cours…</p>
+            <LoadingSkeleton variant="text" count={3} />
           )}
           {gapStatus === 'error' && (
             <p className="text-sm text-red-600">{gapError}</p>
@@ -112,7 +123,7 @@ export default function Insights() {
             Cours recommandés pour toi
           </h2>
           {recosStatus === 'loading' && (
-            <p className="text-sm text-slate-500">Sélection en cours…</p>
+            <LoadingSkeleton variant="card" count={3} />
           )}
           {recosStatus === 'error' && (
             <p className="text-sm text-red-600">{recosError}</p>
@@ -162,9 +173,11 @@ export default function Insights() {
         <section className="bg-white rounded-xl shadow-sm p-6 mb-6">
           <h2 className="font-semibold text-slate-800 mb-3">Tes lacunes principales</h2>
           {gapStatus === 'ok' && gapTopics.length === 0 && (
-            <p className="text-sm text-slate-500">
-              Aucune lacune notable identifiée pour le moment.
-            </p>
+            <EmptyState
+              icon="🎯"
+              title="Aucune lacune notable"
+              description="Excellent ! Continue à pratiquer pour maintenir ton niveau."
+            />
           )}
           {gapStatus === 'ok' && gapTopics.length > 0 && (
             <ul className="space-y-4">

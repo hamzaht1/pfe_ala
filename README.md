@@ -82,6 +82,9 @@ Projet de fin d'études (PFE) — application web de formation continue pour tec
 
 - [x] **M18** Notifications in-app : modèle Notification + REST + polling 30s + cloche header (course_new, quiz_done, review_due)
 - [x] **M19** Analytics admin : `/admin/analytics` (utilisateurs, complétion par cours, modules difficiles, top apprenants, activité 30 j)
+- [x] **M20** Polish UX : composants réutilisables (LoadingSkeleton, EmptyState, ErrorBanner, Breadcrumbs) + titres page + a11y
+
+**Sprint 4 terminé** — notifications, analytics admin, polish UX.
 
 Voir [`SETUP.md`](./SETUP.md) pour le détail de chaque étape.
 

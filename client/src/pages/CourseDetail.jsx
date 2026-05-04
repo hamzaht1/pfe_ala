@@ -3,8 +3,12 @@ import { useDispatch, useSelector } from 'react-redux';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
 import api from '../lib/api.js';
+import usePageTitle from '../lib/usePageTitle.js';
 import ContentPlayer from '../components/ContentPlayer.jsx';
 import ReadinessCard from '../components/ReadinessCard.jsx';
+import Breadcrumbs from '../components/ui/Breadcrumbs.jsx';
+import ErrorBanner from '../components/ui/ErrorBanner.jsx';
+import LoadingSkeleton from '../components/ui/LoadingSkeleton.jsx';
 import {
   clearCourseDetail,
   fetchCourseBySlug,
@@ -19,6 +23,7 @@ export default function CourseDetail() {
   const course = useSelector(selectCurrentCourse);
   const status = useSelector(selectCourseDetailStatus);
   const error = useSelector(selectCoursesError);
+  usePageTitle(course?.title || 'Formation');
 
   const [progressMap, setProgressMap] = useState({});
 
@@ -43,12 +48,26 @@ export default function CourseDetail() {
     }
   }, [course?._id]);
 
+  if (status === 'error') {
+    return (
+      <div className="min-h-screen p-6">
+        <div className="max-w-4xl mx-auto">
+          <ErrorBanner
+            message={error?.message || 'Impossible de charger la formation'}
+            onRetry={() => dispatch(fetchCourseBySlug(slug))}
+          />
+        </div>
+      </div>
+    );
+  }
+
   if (status === 'loading' || !course) {
     return (
-      <div className="min-h-screen p-6 text-slate-500">
-        {status === 'error'
-          ? error?.message || 'Erreur'
-          : 'Chargement de la formation…'}
+      <div className="min-h-screen p-6">
+        <div className="max-w-4xl mx-auto space-y-6">
+          <LoadingSkeleton variant="text" count={2} />
+          <LoadingSkeleton variant="list" count={4} />
+        </div>
       </div>
     );
   }
@@ -56,6 +75,13 @@ export default function CourseDetail() {
   return (
     <div className="min-h-screen p-6">
       <div className="max-w-4xl mx-auto">
+        <Breadcrumbs
+          items={[
+            { label: 'Tableau de bord', to: '/dashboard' },
+            { label: 'Bibliothèque', to: '/library' },
+            { label: course.title },
+          ]}
+        />
         <div className="flex items-center justify-between mb-6">
           <Link
             to="/library"
