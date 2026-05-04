@@ -13,6 +13,7 @@ from app.core.security import verify_internal_key
 from app.db import client as db_client
 from app.llm.client import Provider
 from app.recommender.gap_analysis import analyze_gaps
+from app.recommender.readiness import compute_readiness_score, explain_readiness
 from app.recommender.recommender import recommend_courses
 
 logger = logging.getLogger(__name__)
@@ -336,3 +337,137 @@ async def gap_analysis_endpoint(body: GapAnalysisRequest) -> GapAnalysisResponse
         answered_total=agg["answered_total"],
         cached=False,
     )
+
+
+# ============================================================
+# Readiness — probabilité de valider un cours
+# ============================================================
+
+_READINESS_CACHE_TTL = 12 * 3600  # 12h
+
+
+class ReadinessRequest(BaseModel):
+    user_id: str = Field(..., alias="userId", min_length=24, max_length=24)
+    course_id: str = Field(..., alias="courseId", min_length=24, max_length=24)
+    provider: Provider = Provider.OPENROUTER
+    force_refresh: bool = Field(False, alias="forceRefresh")
+    model_config = {"populate_by_name": True}
+
+
+class ReadinessModuleStat(BaseModel):
+    module_id: str
+    title: str
+    status: str
+    best_score: int | None
+    attempts: int
+    passing_score: int
+
+
+class ReadinessResponse(BaseModel):
+    user_id: str
+    course_id: str
+    course_title: str
+    score: int
+    status: str  # not_ready | almost_ready | ready | validated
+    explanation: str
+    next_actions: list[str]
+    modules: list[ReadinessModuleStat]
+    cached: bool
+
+
+async def _build_readiness_context(
+    user_id: str, course_id: str
+) -> dict[str, Any]:
+    """Charge le cours, ses modules, la progression de l'utilisateur, et theta moyen."""
+    user_oid = ObjectId(user_id)
+    course_oid = ObjectId(course_id)
+
+    courses_col = db_client.db()["courses"]
+    course = await courses_col.find_one({"_id": course_oid})
+    if not course:
+        raise HTTPException(status_code=404, detail="Cours introuvable")
+
+    modules_col = db_client.db()["modules"]
+    modules: list[dict[str, Any]] = []
+    async for m in modules_col.find({"course": course_oid, "isPublished": True}).sort(
+        "order", 1
+    ):
+        modules.append(m)
+
+    progress_col = db_client.db()["progresses"]
+    progress_by_module: dict[ObjectId, dict[str, Any]] = {}
+    async for p in progress_col.find(
+        {"user": user_oid, "course": course_oid},
+    ):
+        progress_by_module[p["module"]] = p
+
+    module_stats = []
+    for m in modules:
+        p = progress_by_module.get(m["_id"])
+        module_stats.append(
+            {
+                "module_id": str(m["_id"]),
+                "title": m.get("title", "?"),
+                "status": (p or {}).get("status", "available"),
+                "best_score": (p or {}).get("bestScore"),
+                "attempts": (p or {}).get("attempts", 0),
+                "passing_score": m.get("passingScore", 70),
+            }
+        )
+
+    # Theta global = moyenne des thetaEstimate des QuizSession completed
+    sessions_col = db_client.db()["quizsessions"]
+    thetas: list[float] = []
+    async for s in sessions_col.find(
+        {"user": user_oid, "status": "completed"},
+        {"thetaEstimate": 1},
+    ):
+        if s.get("thetaEstimate") is not None:
+            thetas.append(float(s["thetaEstimate"]))
+    overall_theta = sum(thetas) / len(thetas) if thetas else 0.0
+
+    return {
+        "course_title": course.get("title", "?"),
+        "module_stats": module_stats,
+        "overall_theta": overall_theta,
+    }
+
+
+@router.post("/readiness", response_model=ReadinessResponse)
+async def readiness_endpoint(body: ReadinessRequest) -> ReadinessResponse:
+    """Score 0-100 + statut + explication LLM. Cache 12h."""
+    if not db_client.is_connected():
+        raise HTTPException(503, "MongoDB non connecté")
+
+    cache_key = cache.make_key("reco:readiness", body.user_id, body.course_id)
+    if not body.force_refresh:
+        cached = await cache.get(cache_key)
+        if cached:
+            return ReadinessResponse(**cached, cached=True)
+
+    ctx = await _build_readiness_context(body.user_id, body.course_id)
+    score, status_label = compute_readiness_score(
+        module_stats=ctx["module_stats"],
+        overall_theta=ctx["overall_theta"],
+    )
+    narrative = await explain_readiness(
+        course_title=ctx["course_title"],
+        score=score,
+        status=status_label,
+        modules=ctx["module_stats"],
+        overall_theta=ctx["overall_theta"],
+        provider=body.provider,
+    )
+
+    payload = {
+        "user_id": body.user_id,
+        "course_id": body.course_id,
+        "course_title": ctx["course_title"],
+        "score": score,
+        "status": status_label,
+        "explanation": narrative["explanation"],
+        "next_actions": narrative["next_actions"],
+        "modules": ctx["module_stats"],
+    }
+    await cache.set(cache_key, payload, ttl_seconds=_READINESS_CACHE_TTL)
+    return ReadinessResponse(**payload, cached=False)

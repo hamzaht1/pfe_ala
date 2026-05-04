@@ -75,6 +75,7 @@ Projet de fin d'études (PFE) — application web de formation continue pour tec
 
 - [x] **M14** Recommender LLM : top-3 cours pour l'apprenant via profil + historique + cours candidats (cache Redis 6h)
 - [x] **M15** Gap analysis : agrégation des Answer → topics faibles + sévérité + modules à rejouer (cache Redis 24h)
+- [x] **M16** Readiness predictor : score 0-100 par cours (déterministe + narratif LLM) + statut + actions (cache 12h)
 
 Voir [`SETUP.md`](./SETUP.md) pour le détail de chaque étape.
 

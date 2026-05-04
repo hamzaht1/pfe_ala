@@ -7,6 +7,7 @@ import gapsReducer from '../features/gaps/gapsSlice.js';
 import healthReducer from '../features/health/healthSlice.js';
 import llmReducer from '../features/llm/llmSlice.js';
 import quizReducer from '../features/quiz/quizSlice.js';
+import readinessReducer from '../features/readiness/readinessSlice.js';
 import recommendationsReducer from '../features/recommendations/recommendationsSlice.js';
 import reviewsReducer from '../features/reviews/reviewsSlice.js';
 
@@ -19,6 +20,7 @@ export const store = configureStore({
     health: healthReducer,
     llm: llmReducer,
     quiz: quizReducer,
+    readiness: readinessReducer,
     recommendations: recommendationsReducer,
     reviews: reviewsReducer,
   },

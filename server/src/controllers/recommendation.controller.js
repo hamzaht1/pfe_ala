@@ -139,3 +139,62 @@ export async function getGapAnalysis(req, res, next) {
     return next(err);
   }
 }
+
+/**
+ * GET /api/recommendations/readiness/:courseId?refresh=0
+ * Renvoie un score readiness + explication + actions pour le cours demandé.
+ */
+export async function getReadiness(req, res, next) {
+  try {
+    const { courseId } = req.params;
+    const forceRefresh = req.query.refresh === '1';
+
+    const course = await Course.findById(courseId).select('_id slug title').lean();
+    if (!course) {
+      return res
+        .status(404)
+        .json({ error: 'NotFound', message: 'Cours introuvable' });
+    }
+
+    let aiData;
+    try {
+      const { data } = await aiClient.post('/recommendations/readiness', {
+        userId: req.user._id.toString(),
+        courseId,
+        forceRefresh,
+      });
+      aiData = data;
+    } catch (err) {
+      if (err.response) {
+        return res.status(err.response.status).json({
+          error: 'AIServiceError',
+          message: err.response.data?.detail || err.message,
+        });
+      }
+      logger.warn(`Readiness Python unreachable: ${err.message}`);
+      return res.status(503).json({
+        error: 'AIServiceUnavailable',
+        message: 'Service indisponible',
+      });
+    }
+
+    return res.json({
+      course: { _id: course._id, slug: course.slug, title: course.title },
+      score: aiData.score,
+      status: aiData.status,
+      explanation: aiData.explanation,
+      nextActions: aiData.next_actions,
+      modules: (aiData.modules || []).map((m) => ({
+        moduleId: m.module_id,
+        title: m.title,
+        status: m.status,
+        bestScore: m.best_score,
+        attempts: m.attempts,
+        passingScore: m.passing_score,
+      })),
+      cached: aiData.cached,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}

@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 
 import api from '../lib/api.js';
 import ContentPlayer from '../components/ContentPlayer.jsx';
+import ReadinessCard from '../components/ReadinessCard.jsx';
 import {
   clearCourseDetail,
   fetchCourseBySlug,
@@ -90,6 +91,13 @@ export default function CourseDetail() {
             </p>
           )}
         </header>
+
+        {/* Readiness IA */}
+        {course.modules?.length > 0 && (
+          <div className="mb-6">
+            <ReadinessCard courseId={course._id} />
+          </div>
+        )}
 
         {/* Modules */}
         {(!course.modules || course.modules.length === 0) && (
