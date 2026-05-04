@@ -6,6 +6,7 @@ import coursesReducer from '../features/courses/coursesSlice.js';
 import gapsReducer from '../features/gaps/gapsSlice.js';
 import healthReducer from '../features/health/healthSlice.js';
 import llmReducer from '../features/llm/llmSlice.js';
+import notificationsReducer from '../features/notifications/notificationsSlice.js';
 import quizReducer from '../features/quiz/quizSlice.js';
 import readinessReducer from '../features/readiness/readinessSlice.js';
 import recommendationsReducer from '../features/recommendations/recommendationsSlice.js';
@@ -19,6 +20,7 @@ export const store = configureStore({
     gaps: gapsReducer,
     health: healthReducer,
     llm: llmReducer,
+    notifications: notificationsReducer,
     quiz: quizReducer,
     readiness: readinessReducer,
     recommendations: recommendationsReducer,

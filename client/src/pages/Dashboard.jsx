@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
 
+import NotificationBell from '../components/NotificationBell.jsx';
 import RecommendationsCard from '../components/RecommendationsCard.jsx';
 import { logoutUser, selectUser } from '../features/auth/authSlice.js';
 import {
@@ -43,12 +44,15 @@ export default function Dashboard() {
             </h1>
             <p className="text-sm text-slate-500">{user?.email}</p>
           </div>
-          <button
-            onClick={() => dispatch(logoutUser())}
-            className="text-sm text-slate-600 hover:text-red-600 border border-slate-300 hover:border-red-300 rounded-lg px-4 py-2 transition"
-          >
-            Déconnexion
-          </button>
+          <div className="flex items-center gap-2">
+            <NotificationBell />
+            <button
+              onClick={() => dispatch(logoutUser())}
+              className="text-sm text-slate-600 hover:text-red-600 border border-slate-300 hover:border-red-300 rounded-lg px-4 py-2 transition"
+            >
+              Déconnexion
+            </button>
+          </div>
         </div>
 
         {/* Carte profil */}

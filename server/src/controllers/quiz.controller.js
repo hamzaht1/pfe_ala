@@ -8,6 +8,7 @@ import {
 } from '../models/index.js';
 import aiClient from '../services/aiClient.js';
 import logger from '../config/logger.js';
+import { notify } from '../services/notificationService.js';
 
 /**
  * POST /api/modules/:moduleId/generate-quiz (admin)
@@ -211,6 +212,22 @@ export async function submitAnswer(req, res, next) {
       );
       session.completedAt = new Date();
       await session.save();
+
+      // Notification fin de quiz (best-effort, ne pas bloquer)
+      void notify(req.user._id, {
+        type: 'quiz_done',
+        title: `Quiz terminé : ${session.score}/100`,
+        body:
+          session.score >= 70
+            ? 'Bravo, module validé !'
+            : 'Tu peux retenter pour améliorer ton score.',
+        link: `/quiz/${session.module}`,
+        payload: {
+          sessionId: session._id.toString(),
+          moduleId: session.module.toString(),
+          score: session.score,
+        },
+      });
 
       // SM-2 : calculer la prochaine date de révision
       try {

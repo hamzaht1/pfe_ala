@@ -1,4 +1,6 @@
 import { Course, Module } from '../models/index.js';
+import { notifyMany } from '../services/notificationService.js';
+import { ROLES } from '../models/constants.js';
 
 /**
  * GET /api/courses
@@ -79,6 +81,18 @@ export async function createCourse(req, res, next) {
       createdBy: req.user._id,
       publishedAt: req.body.isPublished ? new Date() : null,
     });
+    if (course.isPublished) {
+      void notifyMany(
+        { role: ROLES.APPRENANT },
+        {
+          type: 'course_new',
+          title: `Nouveau cours : ${course.title}`,
+          body: `${course.domaine} · ${course.niveau}`,
+          link: `/library/${course.slug}`,
+          payload: { courseId: course._id.toString() },
+        },
+      );
+    }
     return res.status(201).json({ course });
   } catch (err) {
     // Slug dupliqué → conflit propre
@@ -104,10 +118,24 @@ export async function updateCourse(req, res, next) {
 
     const wasPublished = course.isPublished;
     Object.assign(course, req.body);
-    if (req.body.isPublished && !wasPublished) {
+    const justPublished = req.body.isPublished && !wasPublished;
+    if (justPublished) {
       course.publishedAt = new Date();
     }
     await course.save();
+
+    if (justPublished) {
+      void notifyMany(
+        { role: ROLES.APPRENANT },
+        {
+          type: 'course_new',
+          title: `Nouveau cours : ${course.title}`,
+          body: `${course.domaine} · ${course.niveau}`,
+          link: `/library/${course.slug}`,
+          payload: { courseId: course._id.toString() },
+        },
+      );
+    }
 
     return res.json({ course });
   } catch (err) {

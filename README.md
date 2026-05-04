@@ -80,6 +80,8 @@ Projet de fin d'études (PFE) — application web de formation continue pour tec
 
 **Sprint 3 terminé** — personnalisation IA : recommandations, gap analysis, readiness, dashboard insights.
 
+- [x] **M18** Notifications in-app : modèle Notification + REST + polling 30s + cloche header (course_new, quiz_done, review_due)
+
 Voir [`SETUP.md`](./SETUP.md) pour le détail de chaque étape.
 
 ## Licence

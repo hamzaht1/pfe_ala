@@ -13,4 +13,5 @@ export { default as QuizSession } from './QuizSession.js';
 export { default as Answer } from './Answer.js';
 export { default as Progress } from './Progress.js';
 export { default as ReviewSchedule } from './ReviewSchedule.js';
+export { default as Notification } from './Notification.js';
 export * from './constants.js';
