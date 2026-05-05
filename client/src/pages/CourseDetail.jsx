@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 
 import api from '../lib/api.js';
 import usePageTitle from '../lib/usePageTitle.js';
 import ContentPlayer from '../components/ContentPlayer.jsx';
 import ReadinessCard from '../components/ReadinessCard.jsx';
+import Icon from '../components/layout/Icon.jsx';
 import Breadcrumbs from '../components/ui/Breadcrumbs.jsx';
 import ErrorBanner from '../components/ui/ErrorBanner.jsx';
 import LoadingSkeleton from '../components/ui/LoadingSkeleton.jsx';
@@ -16,6 +17,15 @@ import {
   selectCoursesError,
   selectCurrentCourse,
 } from '../features/courses/coursesSlice.js';
+
+const DOMAINE_TONE = {
+  hydraulique: 'badge-info',
+  electrique: 'badge-warning',
+  pneumatique: 'badge-brand',
+  mecanique: 'badge-neutral',
+  automatisme: 'badge-success',
+  securite: 'badge-danger',
+};
 
 export default function CourseDetail() {
   const { slug } = useParams();
@@ -32,7 +42,6 @@ export default function CourseDetail() {
     return () => dispatch(clearCourseDetail());
   }, [dispatch, slug]);
 
-  // Charger la progression de l'utilisateur sur ce course
   useEffect(() => {
     if (course?._id) {
       api
@@ -50,31 +59,25 @@ export default function CourseDetail() {
 
   if (status === 'error') {
     return (
-      <div className="min-h-screen p-6">
-        <div className="max-w-4xl mx-auto">
-          <ErrorBanner
-            message={error?.message || 'Impossible de charger la formation'}
-            onRetry={() => dispatch(fetchCourseBySlug(slug))}
-          />
-        </div>
-      </div>
+      <ErrorBanner
+        message={error?.message || 'Impossible de charger la formation'}
+        onRetry={() => dispatch(fetchCourseBySlug(slug))}
+      />
     );
   }
 
   if (status === 'loading' || !course) {
     return (
-      <div className="min-h-screen p-6">
-        <div className="max-w-4xl mx-auto space-y-6">
-          <LoadingSkeleton variant="text" count={2} />
-          <LoadingSkeleton variant="list" count={4} />
-        </div>
+      <div className="space-y-6">
+        <LoadingSkeleton variant="text" count={2} />
+        <LoadingSkeleton variant="list" count={4} />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen p-6">
-      <div className="max-w-4xl mx-auto">
+    <div className="space-y-6">
+      <div>
         <Breadcrumbs
           items={[
             { label: 'Tableau de bord', to: '/dashboard' },
@@ -82,66 +85,65 @@ export default function CourseDetail() {
             { label: course.title },
           ]}
         />
-        <div className="flex items-center justify-between mb-6">
-          <Link
-            to="/library"
-            className="text-sm text-slate-600 hover:underline"
-          >
-            &larr; Retour à la bibliothèque
-          </Link>
-          {!course.isPublished && (
-            <span className="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full">
-              Non publié
-            </span>
-          )}
-        </div>
 
-        <header className="mb-8">
-          <div className="flex items-center gap-2 mb-2">
-            <Tag color="blue">{course.domaine}</Tag>
-            <Tag color="purple">{course.niveau}</Tag>
+        <header>
+          <div className="flex items-center gap-2 mb-3 flex-wrap">
+            <span className={DOMAINE_TONE[course.domaine] || 'badge-neutral'}>
+              {course.domaine}
+            </span>
+            <span className="badge-neutral">{course.niveau}</span>
             {course.equipement && (
-              <span className="text-xs text-slate-500">· {course.equipement}</span>
+              <span className="text-xs text-ink-500">· {course.equipement}</span>
+            )}
+            {!course.isPublished && (
+              <span className="badge-warning">Non publié</span>
             )}
           </div>
-          <h1 className="text-3xl font-bold text-slate-800 mb-2">
+          <h1 className="text-2xl sm:text-3xl font-bold text-ink-800 mb-2">
             {course.title}
           </h1>
           {course.description && (
-            <p className="text-slate-600">{course.description}</p>
+            <p className="text-ink-600 max-w-3xl">{course.description}</p>
           )}
           {course.estimatedDurationMin && (
-            <p className="text-xs text-slate-400 mt-2">
-              Durée estimée : {course.estimatedDurationMin} min ·{' '}
-              {course.modules?.length || 0} modules
+            <p className="text-xs text-ink-400 mt-2">
+              {course.estimatedDurationMin} min ·{' '}
+              {course.modules?.length || 0} module
+              {(course.modules?.length || 0) > 1 ? 's' : ''}
             </p>
           )}
         </header>
+      </div>
 
-        {/* Readiness IA */}
-        {course.modules?.length > 0 && (
-          <div className="mb-6">
-            <ReadinessCard courseId={course._id} />
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Modules — colonne principale */}
+        <div className="lg:col-span-2 space-y-4">
+          {(!course.modules || course.modules.length === 0) && (
+            <div className="card p-10 text-center text-ink-500">
+              Cette formation n'a pas encore de modules publiés.
+            </div>
+          )}
+
+          <ol className="space-y-3">
+            {course.modules?.map((mod, idx) => (
+              <ModuleBlock
+                key={mod._id}
+                module={mod}
+                index={idx}
+                progress={progressMap[mod._id]}
+              />
+            ))}
+          </ol>
+        </div>
+
+        {/* Sidebar : Readiness IA */}
+        <aside className="lg:col-span-1">
+          <div className="lg:sticky lg:top-24 space-y-4">
+            {course.modules?.length > 0 && (
+              <ReadinessCard courseId={course._id} />
+            )}
           </div>
-        )}
-
-        {/* Modules */}
-        {(!course.modules || course.modules.length === 0) && (
-          <div className="bg-white rounded-xl shadow-sm p-8 text-center text-slate-500">
-            Cette formation n'a pas encore de modules publiés.
-          </div>
-        )}
-
-        <ol className="space-y-4">
-          {course.modules?.map((mod, idx) => (
-            <ModuleBlock
-              key={mod._id}
-              module={mod}
-              index={idx}
-              progress={progressMap[mod._id]}
-            />
-          ))}
-        </ol>
+        </aside>
       </div>
     </div>
   );
@@ -155,59 +157,71 @@ function ModuleBlock({ module, index, progress }) {
   const itemCount = module.items?.length || 0;
 
   return (
-    <li
-      className={`bg-white rounded-xl shadow-sm overflow-hidden ${
-        isLocked ? 'opacity-60' : ''
-      }`}
-    >
+    <li className={`card overflow-hidden ${isLocked ? 'opacity-60' : ''}`}>
       <button
         onClick={() => !isLocked && setOpen((v) => !v)}
         disabled={isLocked}
-        className={`w-full flex items-center justify-between p-5 ${
-          isLocked ? 'cursor-not-allowed' : 'hover:bg-slate-50'
+        className={`w-full flex items-center justify-between p-5 text-left ${
+          isLocked ? 'cursor-not-allowed' : 'hover:bg-ink-50'
         }`}
       >
-        <div className="text-left">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-medium text-slate-400">
-              {isLocked ? '🔒' : isCompleted ? '✓' : ''} Module {index + 1}
-            </span>
-            {isCompleted && progress?.bestScore != null && (
-              <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">
-                {progress.bestScore}%
-              </span>
-            )}
-            {isLocked && (
-              <span className="text-xs bg-slate-200 text-slate-500 px-2 py-0.5 rounded-full">
-                Prérequis non validé
-              </span>
-            )}
-            {module.isPublished === false && (
-              <span className="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full">
-                Brouillon
-              </span>
-            )}
+        <div className="flex items-start gap-4 min-w-0">
+          <div
+            className={`w-10 h-10 rounded-lg flex items-center justify-center text-sm font-semibold shrink-0 ${
+              isCompleted
+                ? 'bg-success-100 text-success-600'
+                : isLocked
+                ? 'bg-ink-100 text-ink-400'
+                : 'bg-brand-100 text-brand-600'
+            }`}
+          >
+            {isCompleted ? '✓' : isLocked ? '🔒' : index + 1}
           </div>
-          <h3 className="font-semibold text-slate-800">{module.title}</h3>
-          {module.description && (
-            <p className="text-sm text-slate-500 mt-1">{module.description}</p>
-          )}
-          <p className="text-xs text-slate-400 mt-1">
-            {itemCount} contenu{itemCount > 1 ? 's' : ''}
-            {module.estimatedDurationMin
-              ? ` · ${module.estimatedDurationMin} min`
-              : ''}
-          </p>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 mb-1 flex-wrap">
+              <span className="text-xs font-medium uppercase tracking-wide text-ink-400">
+                Module {index + 1}
+              </span>
+              {isCompleted && progress?.bestScore != null && (
+                <span className="badge-success">{progress.bestScore}%</span>
+              )}
+              {isLocked && (
+                <span className="badge-neutral">Prérequis non validé</span>
+              )}
+              {module.isPublished === false && (
+                <span className="badge-warning">Brouillon</span>
+              )}
+            </div>
+            <h3 className="font-semibold text-ink-800">{module.title}</h3>
+            {module.description && (
+              <p className="text-sm text-ink-500 mt-0.5 line-clamp-2">
+                {module.description}
+              </p>
+            )}
+            <p className="text-xs text-ink-400 mt-1">
+              {itemCount} contenu{itemCount > 1 ? 's' : ''}
+              {module.estimatedDurationMin
+                ? ` · ${module.estimatedDurationMin} min`
+                : ''}
+            </p>
+          </div>
         </div>
-        <span className="text-slate-400 text-lg">{open ? '−' : '+'}</span>
+        <span className="text-ink-400 ml-3 shrink-0">
+          <Icon
+            name="chevronDown"
+            className={`transition-transform ${open ? 'rotate-180' : ''}`}
+          />
+        </span>
       </button>
 
       {open && (
-        <div className="px-5 pb-5 space-y-6">
+        <div className="px-5 pb-5 space-y-5 border-t border-ink-100 pt-5">
           {module.objectives?.length > 0 && (
-            <div className="bg-brand-50 border border-brand-200 rounded-lg p-3 text-sm">
-              <p className="font-medium text-brand-800 mb-1">Objectifs pédagogiques</p>
-              <ul className="list-disc pl-5 text-brand-700 space-y-0.5">
+            <div className="bg-brand-50 border border-brand-100 rounded-md p-3 text-sm">
+              <p className="font-medium text-brand-700 mb-1">
+                Objectifs pédagogiques
+              </p>
+              <ul className="list-disc pl-5 text-brand-700/90 space-y-0.5">
                 {module.objectives.map((o) => (
                   <li key={o}>{o}</li>
                 ))}
@@ -218,17 +232,17 @@ function ModuleBlock({ module, index, progress }) {
           {module.items?.map((content) => (
             <div key={content._id}>
               <div className="flex items-center gap-2 mb-2">
-                <span className="text-xs font-medium bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full">
+                <span className="badge-neutral">
                   {content.type.toUpperCase()}
                 </span>
-                <p className="font-medium text-slate-700">{content.title}</p>
+                <p className="font-medium text-ink-700">{content.title}</p>
               </div>
               {content.description && (
-                <p className="text-xs text-slate-500 mb-2">{content.description}</p>
+                <p className="text-xs text-ink-500 mb-2">{content.description}</p>
               )}
               <ContentPlayer content={content} />
               {content.aiTags?.summary && (
-                <p className="text-xs text-slate-500 mt-2 italic">
+                <p className="text-xs text-ink-500 mt-2 italic">
                   {content.aiTags.summary}
                 </p>
               )}
@@ -236,16 +250,16 @@ function ModuleBlock({ module, index, progress }) {
           ))}
 
           {itemCount === 0 && (
-            <p className="text-sm text-slate-400 italic">
+            <p className="text-sm text-ink-400 italic">
               Ce module est vide pour l'instant.
             </p>
           )}
 
-          {/* Bouton Quiz */}
-          <div className="mt-4 pt-4 border-t border-slate-200">
+          <div className="pt-4 border-t border-ink-100">
             <button
+              type="button"
               onClick={() => navigate(`/quiz/${module._id}`)}
-              className="bg-brand-600 hover:bg-brand-700 text-white text-sm font-medium py-2 px-5 rounded-lg"
+              className="btn-primary"
             >
               Démarrer le quiz
             </button>
@@ -253,17 +267,5 @@ function ModuleBlock({ module, index, progress }) {
         </div>
       )}
     </li>
-  );
-}
-
-function Tag({ children, color }) {
-  const colors = {
-    blue: 'bg-blue-100 text-blue-700',
-    purple: 'bg-purple-100 text-purple-700',
-  };
-  return (
-    <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${colors[color]}`}>
-      {children}
-    </span>
   );
 }

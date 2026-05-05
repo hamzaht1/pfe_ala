@@ -6,18 +6,27 @@ import {
   selectReadinessForCourse,
 } from '../features/readiness/readinessSlice.js';
 
-const STATUS_STYLE = {
-  not_ready: 'bg-red-100 text-red-700 border-red-200',
-  almost_ready: 'bg-amber-100 text-amber-700 border-amber-200',
-  ready: 'bg-blue-100 text-blue-700 border-blue-200',
-  validated: 'bg-green-100 text-green-700 border-green-200',
-};
-
-const STATUS_LABEL = {
-  not_ready: 'Pas prêt',
-  almost_ready: 'Presque prêt',
-  ready: 'Prêt à valider',
-  validated: 'Cours validé',
+const STATUS_THEME = {
+  not_ready: {
+    bg: 'from-danger-500 to-danger-600',
+    badge: 'badge-danger',
+    label: 'Pas prêt',
+  },
+  almost_ready: {
+    bg: 'from-warning-500 to-warning-600',
+    badge: 'badge-warning',
+    label: 'Presque prêt',
+  },
+  ready: {
+    bg: 'from-info-500 to-info-600',
+    badge: 'badge-info',
+    label: 'Prêt à valider',
+  },
+  validated: {
+    bg: 'from-success-500 to-success-600',
+    badge: 'badge-success',
+    label: 'Cours validé',
+  },
 };
 
 export default function ReadinessCard({ courseId }) {
@@ -32,7 +41,7 @@ export default function ReadinessCard({ courseId }) {
 
   if (status === 'loading' || status === 'idle') {
     return (
-      <div className="bg-white border border-slate-200 rounded-xl p-5 text-sm text-slate-500">
+      <div className="card p-5 text-sm text-ink-500">
         Calcul du score readiness…
       </div>
     );
@@ -40,7 +49,7 @@ export default function ReadinessCard({ courseId }) {
 
   if (status === 'error') {
     return (
-      <div className="bg-white border border-red-200 rounded-xl p-5 text-sm text-red-600">
+      <div className="card p-5 text-sm text-danger-600">
         {error || 'Erreur readiness'}
       </div>
     );
@@ -48,38 +57,57 @@ export default function ReadinessCard({ courseId }) {
 
   if (!data) return null;
 
-  const styleClass = STATUS_STYLE[data.status] || STATUS_STYLE.not_ready;
+  const theme = STATUS_THEME[data.status] || STATUS_THEME.not_ready;
 
   return (
-    <div className={`border rounded-xl p-5 ${styleClass}`}>
-      <div className="flex items-baseline justify-between mb-2">
-        <p className="font-semibold">{STATUS_LABEL[data.status] || data.status}</p>
-        <p className="text-2xl font-bold">{data.score}/100</p>
-      </div>
-      <p className="text-sm leading-snug mb-3">{data.explanation}</p>
-
-      {data.nextActions?.length > 0 && (
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-wide opacity-75 mb-1">
-            Prochaines actions
-          </p>
-          <ul className="text-sm space-y-1 pl-4 list-disc">
-            {data.nextActions.map((a, i) => (
-              <li key={i}>{a}</li>
-            ))}
-          </ul>
+    <div className="card overflow-hidden">
+      <div
+        className={`p-5 bg-gradient-to-br ${theme.bg} text-white relative`}
+      >
+        <div className="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/10" />
+        <div className="relative flex items-center justify-between">
+          <div>
+            <p className="text-xs uppercase tracking-wide opacity-80">
+              Readiness
+            </p>
+            <p className="text-2xl font-bold leading-tight">{theme.label}</p>
+          </div>
+          <div className="text-right">
+            <p className="text-4xl font-bold leading-none">{data.score}</p>
+            <p className="text-xs opacity-80">/100</p>
+          </div>
         </div>
-      )}
+      </div>
+      <div className="p-5">
+        <p className="text-sm text-ink-700 leading-relaxed mb-4">
+          {data.explanation}
+        </p>
+        {data.nextActions?.length > 0 && (
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wide text-ink-400 mb-2">
+              Prochaines actions
+            </p>
+            <ul className="space-y-1.5">
+              {data.nextActions.map((a, i) => (
+                <li key={i} className="flex items-start gap-2 text-sm text-ink-700">
+                  <span className="mt-1 w-1.5 h-1.5 rounded-full bg-brand-500 shrink-0" />
+                  <span>{a}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
-      <div className="flex items-center gap-3 mt-3 text-xs opacity-70">
-        <button
-          type="button"
-          onClick={() => dispatch(fetchReadiness({ courseId, refresh: true }))}
-          className="hover:underline"
-        >
-          ↻ Recalculer
-        </button>
-        {data.cached && <span>cache 12h</span>}
+        <div className="flex items-center gap-3 mt-4 pt-4 border-t border-ink-100 text-xs text-ink-400">
+          <button
+            type="button"
+            onClick={() => dispatch(fetchReadiness({ courseId, refresh: true }))}
+            className="hover:text-brand-600"
+          >
+            ↻ Recalculer
+          </button>
+          {data.cached && <span>cache 12h</span>}
+        </div>
       </div>
     </div>
   );

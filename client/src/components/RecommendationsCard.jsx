@@ -11,9 +11,9 @@ import {
 } from '../features/recommendations/recommendationsSlice.js';
 
 const SCORE_BADGE = (score) => {
-  if (score >= 80) return 'bg-green-100 text-green-700';
-  if (score >= 60) return 'bg-amber-100 text-amber-700';
-  return 'bg-slate-100 text-slate-600';
+  if (score >= 80) return 'badge-success';
+  if (score >= 60) return 'badge-warning';
+  return 'badge-neutral';
 };
 
 export default function RecommendationsCard() {
@@ -28,16 +28,16 @@ export default function RecommendationsCard() {
   }, [dispatch, status]);
 
   return (
-    <div className="bg-white rounded-xl shadow-sm p-5 border border-brand-200">
-      <div className="flex items-center justify-between mb-3">
-        <p className="font-semibold text-brand-700">Recommandations IA</p>
+    <div className="card p-6 h-full flex flex-col">
+      <div className="flex items-center justify-between mb-4">
+        <h2 className="text-base font-semibold text-ink-800">Recommandations IA</h2>
         <button
           type="button"
           onClick={() =>
             dispatch(fetchCourseRecommendations({ topK: 3, refresh: true }))
           }
           disabled={status === 'loading'}
-          className="text-xs text-slate-500 hover:text-brand-600 disabled:opacity-50"
+          className="text-xs text-ink-400 hover:text-brand-600 disabled:opacity-50"
           title="Recalculer maintenant"
         >
           ↻
@@ -45,40 +45,34 @@ export default function RecommendationsCard() {
       </div>
 
       {status === 'loading' && (
-        <p className="text-sm text-slate-500">Analyse en cours…</p>
+        <p className="text-sm text-ink-500">Analyse en cours…</p>
       )}
 
       {status === 'error' && (
-        <p className="text-sm text-red-600">{error || 'Erreur'}</p>
+        <p className="text-sm text-danger-600">{error || 'Erreur'}</p>
       )}
 
       {status === 'ok' && items.length === 0 && (
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-ink-500">
           Pas encore assez de cours publiés pour recommander.
         </p>
       )}
 
       {status === 'ok' && items.length > 0 && (
-        <ul className="space-y-3">
+        <ul className="space-y-3 flex-1">
           {items.map((rec) => (
-            <li key={rec.course._id} className="text-sm">
+            <li key={rec.course._id}>
               <Link
                 to={`/library/${rec.course.slug}`}
-                className="block hover:bg-brand-50 -mx-2 px-2 py-1 rounded transition"
+                className="block p-3 -mx-2 rounded-md hover:bg-ink-50 transition"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <span className="font-medium text-slate-800 leading-tight">
+                <div className="flex items-start justify-between gap-2 mb-1">
+                  <span className="font-medium text-sm text-ink-800 leading-tight line-clamp-2">
                     {rec.course.title}
                   </span>
-                  <span
-                    className={`text-xs font-semibold px-1.5 py-0.5 rounded ${SCORE_BADGE(rec.score)}`}
-                  >
-                    {rec.score}
-                  </span>
+                  <span className={SCORE_BADGE(rec.score)}>{rec.score}</span>
                 </div>
-                <p className="text-xs text-slate-500 mt-0.5 leading-snug">
-                  {rec.reason}
-                </p>
+                <p className="text-xs text-ink-500 line-clamp-2">{rec.reason}</p>
               </Link>
             </li>
           ))}
@@ -86,7 +80,7 @@ export default function RecommendationsCard() {
       )}
 
       {cached && status === 'ok' && (
-        <p className="text-[10px] text-slate-400 mt-3">cache 6h</p>
+        <p className="text-[10px] text-ink-400 mt-3">cache 6h</p>
       )}
     </div>
   );

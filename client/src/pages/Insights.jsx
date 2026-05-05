@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
 
+import Icon from '../components/layout/Icon.jsx';
 import Breadcrumbs from '../components/ui/Breadcrumbs.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
 import LoadingSkeleton from '../components/ui/LoadingSkeleton.jsx';
@@ -23,10 +24,10 @@ import {
 } from '../features/recommendations/recommendationsSlice.js';
 import usePageTitle from '../lib/usePageTitle.js';
 
-const SEVERITY_STYLE = {
-  low: 'bg-green-100 text-green-700',
-  medium: 'bg-amber-100 text-amber-700',
-  high: 'bg-red-100 text-red-700',
+const SEVERITY_BADGE = {
+  low: 'badge-success',
+  medium: 'badge-warning',
+  high: 'badge-danger',
 };
 
 const SEVERITY_LABEL = {
@@ -61,165 +62,170 @@ export default function Insights() {
     dispatch(fetchGapAnalysis({ refresh: true }));
   }
 
-  return (
-    <div className="min-h-screen p-6">
-      <div className="max-w-4xl mx-auto">
-        <Breadcrumbs
-          items={[
-            { label: 'Tableau de bord', to: '/dashboard' },
-            { label: 'Mes insights' },
-          ]}
-        />
-        <div className="flex items-center justify-between mb-6">
-          <Link to="/dashboard" className="text-sm text-slate-600 hover:underline">
-            &larr; Tableau de bord
-          </Link>
-          <button
-            type="button"
-            onClick={refreshAll}
-            disabled={recosStatus === 'loading' || gapStatus === 'loading'}
-            className="text-sm border border-slate-300 hover:border-brand-500 rounded-lg px-3 py-1.5 disabled:opacity-50"
-          >
-            ↻ Tout recalculer
-          </button>
-        </div>
+  const isLoading = recosStatus === 'loading' || gapStatus === 'loading';
 
-        <header className="mb-8">
-          <h1 className="text-2xl font-bold text-brand-700 mb-1">
-            Tes insights formation
-          </h1>
-          <p className="text-sm text-slate-500">
+  return (
+    <div className="space-y-6">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <Breadcrumbs
+            items={[
+              { label: 'Tableau de bord', to: '/dashboard' },
+              { label: 'Mes insights' },
+            ]}
+          />
+          <h1 className="text-2xl font-bold text-ink-800">Mes insights formation</h1>
+          <p className="text-sm text-ink-500 mt-1">
             Synthèse IA — recommandations et lacunes diagnostiquées à partir de
             tes quiz.
           </p>
-        </header>
+        </div>
+        <button
+          type="button"
+          onClick={refreshAll}
+          disabled={isLoading}
+          className="btn-secondary shrink-0"
+        >
+          ↻ Tout recalculer
+        </button>
+      </div>
 
-        {/* Synthèse */}
-        <section className="bg-white rounded-xl shadow-sm p-6 mb-6 border border-brand-100">
-          <p className="text-xs uppercase tracking-wide text-slate-400 mb-2">
-            Synthèse globale
-          </p>
-          {gapStatus === 'loading' && (
-            <LoadingSkeleton variant="text" count={3} />
-          )}
-          {gapStatus === 'error' && (
-            <p className="text-sm text-red-600">{gapError}</p>
-          )}
-          {gapStatus === 'ok' && (
-            <>
-              <p className="text-slate-700 leading-relaxed">{gapSummary}</p>
-              <p className="text-xs text-slate-400 mt-2">
-                {gapAnsweredTotal} réponse{gapAnsweredTotal > 1 ? 's' : ''} analysée
-                {gapAnsweredTotal > 1 ? 's' : ''}
-                {gapCached && ' · cache 24h'}
-              </p>
-            </>
-          )}
-        </section>
-
-        {/* Recommandations */}
-        <section className="bg-white rounded-xl shadow-sm p-6 mb-6">
-          <h2 className="font-semibold text-slate-800 mb-3">
-            Cours recommandés pour toi
-          </h2>
-          {recosStatus === 'loading' && (
-            <LoadingSkeleton variant="card" count={3} />
-          )}
-          {recosStatus === 'error' && (
-            <p className="text-sm text-red-600">{recosError}</p>
-          )}
-          {recosStatus === 'ok' && recos.length === 0 && (
-            <p className="text-sm text-slate-500">
-              Pas de cours à recommander — la bibliothèque est peut-être vide
-              ou tu as déjà tout terminé.
+      {/* Synthèse globale — gradient hero */}
+      <div className="card overflow-hidden bg-gradient-to-br from-brand-500 via-brand-600 to-brand-700 text-white">
+        <div className="p-6 relative">
+          <div className="absolute -right-8 -top-8 w-48 h-48 rounded-full bg-white/10" />
+          <div className="absolute -right-16 -bottom-16 w-64 h-64 rounded-full bg-white/5" />
+          <div className="relative">
+            <p className="text-xs uppercase tracking-wide text-white/80 mb-2">
+              Synthèse globale
             </p>
-          )}
-          {recosStatus === 'ok' && recos.length > 0 && (
-            <ul className="grid grid-cols-1 md:grid-cols-3 gap-3">
-              {recos.map((rec) => (
-                <li
-                  key={rec.course._id}
-                  className="border border-slate-200 rounded-lg hover:shadow-md transition"
-                >
-                  <Link
-                    to={`/library/${rec.course.slug}`}
-                    className="block p-4 h-full"
-                  >
-                    <div className="flex items-baseline justify-between gap-2 mb-1">
-                      <h3 className="font-semibold text-slate-800 leading-tight">
-                        {rec.course.title}
-                      </h3>
-                      <span className="text-xs font-bold text-brand-600">
-                        {rec.score}
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-500 mb-2">
-                      {rec.course.domaine} · {rec.course.niveau}
-                    </p>
-                    <p className="text-sm text-slate-600 leading-snug">
-                      {rec.reason}
-                    </p>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-          {recosCached && recosStatus === 'ok' && (
-            <p className="text-[10px] text-slate-400 mt-3">cache 6h</p>
-          )}
-        </section>
+            {gapStatus === 'loading' && (
+              <LoadingSkeleton variant="text" count={3} />
+            )}
+            {gapStatus === 'error' && (
+              <p className="text-sm text-white/90">{gapError}</p>
+            )}
+            {gapStatus === 'ok' && (
+              <>
+                <p className="text-lg leading-relaxed max-w-3xl">{gapSummary}</p>
+                <p className="text-xs text-white/70 mt-3">
+                  {gapAnsweredTotal} réponse{gapAnsweredTotal > 1 ? 's' : ''} analysée
+                  {gapAnsweredTotal > 1 ? 's' : ''}
+                  {gapCached && ' · cache 24h'}
+                </p>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
 
-        {/* Lacunes */}
-        <section className="bg-white rounded-xl shadow-sm p-6 mb-6">
-          <h2 className="font-semibold text-slate-800 mb-3">Tes lacunes principales</h2>
-          {gapStatus === 'ok' && gapTopics.length === 0 && (
-            <EmptyState
-              icon="🎯"
-              title="Aucune lacune notable"
-              description="Excellent ! Continue à pratiquer pour maintenir ton niveau."
-            />
+      {/* Recommandations */}
+      <section className="card p-6">
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <h2 className="text-base font-semibold text-ink-800">
+              Cours recommandés pour toi
+            </h2>
+            <p className="text-xs text-ink-500">
+              Les plus pertinents selon ton profil et ton historique.
+            </p>
+          </div>
+          {recosCached && recosStatus === 'ok' && (
+            <span className="badge-neutral">cache 6h</span>
           )}
-          {gapStatus === 'ok' && gapTopics.length > 0 && (
-            <ul className="space-y-4">
-              {gapTopics.map((t, i) => (
-                <li key={i} className="border-l-4 border-slate-200 pl-4">
-                  <div className="flex items-center gap-2 mb-1">
-                    <h3 className="font-medium text-slate-800">{t.topic}</h3>
-                    <span
-                      className={`text-xs font-medium px-2 py-0.5 rounded-full ${
-                        SEVERITY_STYLE[t.severity] || 'bg-slate-100'
-                      }`}
-                    >
-                      {SEVERITY_LABEL[t.severity] || t.severity}
-                    </span>
-                    <span className="text-xs text-slate-400">
-                      {t.errorRate}% d'erreurs
+        </div>
+
+        {recosStatus === 'loading' && <LoadingSkeleton variant="card" count={3} />}
+        {recosStatus === 'error' && (
+          <p className="text-sm text-danger-600">{recosError}</p>
+        )}
+        {recosStatus === 'ok' && recos.length === 0 && (
+          <p className="text-sm text-ink-500">
+            Pas de cours à recommander — la bibliothèque est peut-être vide ou tu
+            as déjà tout terminé.
+          </p>
+        )}
+        {recosStatus === 'ok' && recos.length > 0 && (
+          <ul className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            {recos.map((rec) => (
+              <li key={rec.course._id}>
+                <Link
+                  to={`/library/${rec.course.slug}`}
+                  className="card card-hover p-4 block h-full"
+                >
+                  <div className="flex items-baseline justify-between gap-2 mb-2">
+                    <h3 className="font-semibold text-ink-800 leading-tight line-clamp-2">
+                      {rec.course.title}
+                    </h3>
+                    <span className="text-lg font-bold text-brand-500 shrink-0">
+                      {rec.score}
                     </span>
                   </div>
-                  <p className="text-sm text-slate-600 mb-2">{t.why}</p>
-                  {t.recommendedModules?.length > 0 && (
-                    <div className="flex flex-wrap gap-2">
-                      {t.recommendedModules.map((m) => (
-                        <Link
-                          key={m._id}
-                          to={
-                            m.courseSlug
-                              ? `/library/${m.courseSlug}`
-                              : `/quiz/${m._id}`
-                          }
-                          className="text-xs bg-brand-50 hover:bg-brand-100 text-brand-700 px-2 py-1 rounded transition"
-                        >
-                          → Rejouer {m.title}
-                        </Link>
-                      ))}
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      </div>
+                  <p className="text-xs text-ink-400 mb-2">
+                    {rec.course.domaine} · {rec.course.niveau}
+                  </p>
+                  <p className="text-sm text-ink-600 leading-snug line-clamp-3">
+                    {rec.reason}
+                  </p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {/* Lacunes */}
+      <section className="card p-6">
+        <h2 className="text-base font-semibold text-ink-800 mb-4">
+          Tes lacunes principales
+        </h2>
+        {gapStatus === 'ok' && gapTopics.length === 0 && (
+          <EmptyState
+            icon="🎯"
+            title="Aucune lacune notable"
+            description="Excellent ! Continue à pratiquer pour maintenir ton niveau."
+          />
+        )}
+        {gapStatus === 'ok' && gapTopics.length > 0 && (
+          <ul className="space-y-4">
+            {gapTopics.map((t, i) => (
+              <li
+                key={i}
+                className="border-l-4 border-brand-500 bg-ink-50 rounded-r-md pl-4 pr-3 py-3"
+              >
+                <div className="flex items-center gap-2 mb-1 flex-wrap">
+                  <h3 className="font-semibold text-ink-800">{t.topic}</h3>
+                  <span className={SEVERITY_BADGE[t.severity] || 'badge-neutral'}>
+                    {SEVERITY_LABEL[t.severity] || t.severity}
+                  </span>
+                  <span className="text-xs text-ink-400">
+                    {t.errorRate}% d'erreurs
+                  </span>
+                </div>
+                <p className="text-sm text-ink-600 mb-2">{t.why}</p>
+                {t.recommendedModules?.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {t.recommendedModules.map((m) => (
+                      <Link
+                        key={m._id}
+                        to={
+                          m.courseSlug
+                            ? `/library/${m.courseSlug}`
+                            : `/quiz/${m._id}`
+                        }
+                        className="inline-flex items-center gap-1 text-xs bg-white hover:bg-brand-50 text-brand-600 border border-brand-200 px-2.5 py-1 rounded-md transition"
+                      >
+                        <Icon name="reviews" size={12} />
+                        Rejouer {m.title}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }
