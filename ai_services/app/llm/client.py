@@ -80,17 +80,24 @@ async def chat_complete(
     temperature: float = 0.7,
     max_tokens: int = 1024,
     response_format: Optional[dict[str, Any]] = None,
+    cascade_to_groq: bool = True,
 ) -> dict[str, Any]:
     """
     Effectue un appel chat completion et retourne un dict sérialisable.
 
+    Cascade automatique : si provider=OPENROUTER échoue (typiquement
+    rate-limit upstream du free tier — Venice/etc), on retombe sur Groq
+    si la clé est configurée. Mettre cascade_to_groq=False pour désactiver
+    (utile pour la page de test admin qui veut forcer un provider).
+
     Returns:
         {
-          "provider": "openrouter",
+          "provider": "openrouter" | "groq",
           "model": "meta-llama/...",
           "content": "...",
           "usage": {"prompt_tokens": int, "completion_tokens": int, "total_tokens": int},
-          "latency_ms": int
+          "latency_ms": int,
+          "fallback_used": bool  # true si on a basculé sur le fallback
         }
     """
     client = get_client(provider)
@@ -114,6 +121,28 @@ async def chat_complete(
     try:
         resp = await client.chat.completions.create(**kwargs)
     except OpenAIError as exc:
+        # Cascade : OpenRouter free tier souvent rate-limité upstream → Groq
+        if (
+            cascade_to_groq
+            and provider == Provider.OPENROUTER
+            and settings.groq_api_key
+        ):
+            logger.warning(
+                "OpenRouter failed (%s) — cascading to Groq",
+                str(exc)[:140],
+            )
+            fallback = await chat_complete(
+                prompt=prompt,
+                system=system,
+                provider=Provider.GROQ,
+                model=None,  # défaut Groq
+                temperature=temperature,
+                max_tokens=max_tokens,
+                response_format=response_format,
+                cascade_to_groq=False,  # éviter récursion infinie
+            )
+            fallback["fallback_used"] = True
+            return fallback
         logger.error("LLM call failed (%s/%s): %s", provider.value, resolved_model, exc)
         raise
 
@@ -134,4 +163,5 @@ async def chat_complete(
             "total_tokens": getattr(usage, "total_tokens", None),
         },
         "latency_ms": latency_ms,
+        "fallback_used": False,
     }

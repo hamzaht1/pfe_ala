@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git -C \"C:\\\\pfe ala\" add -A)",
+      "Bash(git -C 'C:\\\\pfe ala' commit -m ' *)"
+    ]
+  }
+}
