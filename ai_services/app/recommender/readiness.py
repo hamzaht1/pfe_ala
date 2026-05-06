@@ -19,6 +19,8 @@ from typing import Any
 
 from pydantic import BaseModel, Field, ValidationError
 
+from openai import OpenAIError
+
 from app.llm import client as llm_client
 from app.llm.client import Provider
 from app.recommender.readiness_score import compute_readiness_score  # re-export
@@ -108,14 +110,24 @@ async def explain_readiness(
         f"### Modules du cours\n{_format_modules(modules)}\n\n"
         f"Génère le narratif JSON."
     )
-    result = await llm_client.chat_complete(
-        prompt=user_prompt,
-        system=_SYSTEM,
-        provider=provider,
-        temperature=0.3,
-        max_tokens=512,
-        response_format={"type": "json_object"},
-    )
+    try:
+        result = await llm_client.chat_complete(
+            prompt=user_prompt,
+            system=_SYSTEM,
+            provider=provider,
+            temperature=0.3,
+            max_tokens=512,
+            response_format={"type": "json_object"},
+        )
+    except OpenAIError as exc:
+        # OpenRouter free tier régulièrement rate-limité upstream → on dégrade
+        # gracieusement avec le narratif déterministe au lieu de propager un 500.
+        logger.warning("Readiness LLM unavailable (%s) — fallback", exc)
+        return {
+            "explanation": _fallback_explanation(score, status, modules),
+            "next_actions": _fallback_actions(modules),
+        }
+
     parsed = _extract_json(result["content"])
     if not parsed:
         logger.warning("Readiness narrative: no JSON, fallback")

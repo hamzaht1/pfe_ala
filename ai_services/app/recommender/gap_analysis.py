@@ -18,6 +18,7 @@ import logging
 import re
 from typing import Any
 
+from openai import OpenAIError
 from pydantic import BaseModel, Field, ValidationError
 
 from app.llm import client as llm_client
@@ -142,19 +143,25 @@ async def analyze_gaps(
         f"(uniquement parmi les _id ci-dessus)."
     )
 
-    result = await llm_client.chat_complete(
-        prompt=user_prompt,
-        system=_SYSTEM,
-        provider=provider,
-        temperature=0.3,
-        max_tokens=1024,
-        response_format={"type": "json_object"},
-    )
+    try:
+        result = await llm_client.chat_complete(
+            prompt=user_prompt,
+            system=_SYSTEM,
+            provider=provider,
+            temperature=0.3,
+            max_tokens=1024,
+            response_format={"type": "json_object"},
+        )
+    except OpenAIError as exc:
+        # Rate-limit / panne provider → fallback déterministe minimal :
+        # on liste les 3 modules au plus haut taux d'erreur sans nommage de concept.
+        logger.warning("Gap analysis LLM unavailable (%s) — fallback", exc)
+        return _fallback_gap_analysis(module_stats)
 
     parsed = _extract_json(result["content"])
     if not parsed:
         logger.error("Gap analysis failed — no JSON: %s", result["content"][:200])
-        raise RuntimeError("LLM n'a pas retourné un JSON exploitable")
+        return _fallback_gap_analysis(module_stats)
 
     try:
         validated = GapAnalysisResult(**parsed)
@@ -171,3 +178,36 @@ async def analyze_gaps(
         cleaned.append(item)
 
     return {"summary": validated.summary, "weak_topics": cleaned}
+
+
+def _fallback_gap_analysis(module_stats: list[dict[str, Any]]) -> dict[str, Any]:
+    """Fallback sans LLM : top 3 modules à plus haut taux d'erreur, gravité brute."""
+    top = module_stats[:3]
+    weak = []
+    for m in top:
+        rate = m.get("error_rate", 0)
+        if rate >= 60:
+            sev = "high"
+        elif rate >= 30:
+            sev = "medium"
+        else:
+            sev = "low"
+        weak.append(
+            {
+                "topic": m.get("module_title", "Module à revoir"),
+                "severity": sev,
+                "error_rate": rate,
+                "why": (
+                    f"Taux d'erreur élevé ({rate}%) sur ce module — "
+                    f"{m.get('wrong', 0)}/{m.get('answered', 0)} mauvaises réponses."
+                ),
+                "recommended_module_ids": [m["module_id"]],
+            }
+        )
+    return {
+        "summary": (
+            "Service IA temporairement indisponible — voici tes modules les "
+            "plus difficiles d'après tes réponses."
+        ),
+        "weak_topics": weak,
+    }

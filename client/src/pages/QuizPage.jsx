@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
 import Icon from '../components/layout/Icon.jsx';
+import { selectUser } from '../features/auth/authSlice.js';
 import {
   fetchResults,
   proceedToNext,
@@ -32,6 +33,8 @@ export default function QuizPage() {
   const score = useSelector(selectQuizScore);
   const results = useSelector(selectQuizResults);
   const error = useSelector(selectQuizError);
+  const user = useSelector(selectUser);
+  const isAdmin = user?.role === 'admin';
 
   useEffect(() => {
     dispatch(resetQuiz());
@@ -47,6 +50,36 @@ export default function QuizPage() {
     );
   }
   if (status === 'error') {
+    // Cas spécifique : module sans questions générées
+    if (error?.error === 'NoQuestions') {
+      return (
+        <Shell>
+          <div className="card p-8 text-center">
+            <p className="text-4xl mb-3" aria-hidden>
+              📝
+            </p>
+            <p className="font-semibold text-ink-800 mb-2">
+              Pas encore de quiz pour ce module
+            </p>
+            <p className="text-sm text-ink-500 max-w-md mx-auto mb-5">
+              {isAdmin
+                ? 'Génère un quiz IA depuis l\'édition du cours, puis reviens.'
+                : 'L\'administrateur n\'a pas encore généré le quiz pour ce module. Reviens plus tard.'}
+            </p>
+            <div className="flex gap-2 justify-center">
+              <Link to="/library" className="btn-secondary">
+                ← Retour
+              </Link>
+              {isAdmin && (
+                <Link to="/admin/courses" className="btn-primary">
+                  Aller à l'édition
+                </Link>
+              )}
+            </div>
+          </div>
+        </Shell>
+      );
+    }
     return (
       <Shell>
         <div className="bg-danger-50 border border-danger-100 text-danger-700 rounded-md p-4">

@@ -1,4 +1,4 @@
-import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
+import { createAsyncThunk, createSelector, createSlice } from '@reduxjs/toolkit';
 
 import api from '../../lib/api.js';
 
@@ -185,12 +185,22 @@ export const selectQuizStatus = (s) => s.quiz.status;
 export const selectCurrentQuestion = (s) => s.quiz.currentQuestion;
 export const selectQuizFeedback = (s) => s.quiz.feedback;
 export const selectQuizScore = (s) => s.quiz.score;
-export const selectQuizSession = (s) => ({
-  sessionId: s.quiz.sessionId,
-  totalQuestions: s.quiz.totalQuestions,
-  currentIndex: s.quiz.currentIndex,
-  correctAnswers: s.quiz.correctAnswers,
-});
+// Memoizé : sinon createSelector recalcule le shallow ref à chaque dispatch
+// et React-Redux râle (Selector returned a different result for same inputs).
+export const selectQuizSession = createSelector(
+  [
+    (s) => s.quiz.sessionId,
+    (s) => s.quiz.totalQuestions,
+    (s) => s.quiz.currentIndex,
+    (s) => s.quiz.correctAnswers,
+  ],
+  (sessionId, totalQuestions, currentIndex, correctAnswers) => ({
+    sessionId,
+    totalQuestions,
+    currentIndex,
+    correctAnswers,
+  }),
+);
 export const selectQuizResults = (s) => s.quiz.results;
 export const selectQuizError = (s) => s.quiz.error;
 export const selectGenStatus = (s) => s.quiz.genStatus;

@@ -16,6 +16,7 @@ import logging
 import re
 from typing import Any
 
+from openai import OpenAIError
 from pydantic import BaseModel, Field, ValidationError
 
 from app.llm import client as llm_client
@@ -147,19 +148,25 @@ async def recommend_courses(
         f"depuis la liste ci-dessus."
     )
 
-    result = await llm_client.chat_complete(
-        prompt=user_prompt,
-        system=_SYSTEM,
-        provider=provider,
-        temperature=0.3,
-        max_tokens=1024,
-        response_format={"type": "json_object"},
-    )
+    try:
+        result = await llm_client.chat_complete(
+            prompt=user_prompt,
+            system=_SYSTEM,
+            provider=provider,
+            temperature=0.3,
+            max_tokens=1024,
+            response_format={"type": "json_object"},
+        )
+    except OpenAIError as exc:
+        # Rate-limit / panne provider → fallback : top top_k cours du même domaine
+        # que le profil ou les premiers candidats, sans personnalisation poussée.
+        logger.warning("Recommender LLM unavailable (%s) — fallback", exc)
+        return _fallback_recommendations(profile, candidates, top_k)
 
     parsed = _extract_json(result["content"])
     if not parsed or "recommendations" not in parsed:
         logger.error("Recommender failed — no valid JSON: %s", result["content"][:200])
-        raise RuntimeError("LLM n'a pas retourné un JSON exploitable")
+        return _fallback_recommendations(profile, candidates, top_k)
 
     out: list[dict[str, Any]] = []
     for r in parsed["recommendations"]:
@@ -175,4 +182,42 @@ async def recommend_courses(
         if len(out) >= top_k:
             break
 
+    if not out:
+        return _fallback_recommendations(profile, candidates, top_k)
+    return out
+
+
+def _fallback_recommendations(
+    profile: dict[str, Any],
+    candidates: list[dict[str, Any]],
+    top_k: int,
+) -> list[dict[str, Any]]:
+    """Sélection sans LLM : priorise le département apprenant + premier niveau."""
+    dept = (profile.get("department") or "").lower()
+    job = (profile.get("job_title") or "").lower()
+
+    def affinity(c):
+        text = f"{c.get('domaine', '')} {c.get('equipement', '')}".lower()
+        score = 0
+        for token in dept.split() + job.split():
+            if len(token) > 3 and token in text:
+                score += 10
+        # bonus niveau débutant si profil pas senior
+        if c.get("niveau") == "debutant" and "senior" not in job:
+            score += 2
+        return score
+
+    ranked = sorted(candidates, key=affinity, reverse=True)
+    out = []
+    for c in ranked[:top_k]:
+        out.append(
+            {
+                "course_id": c["_id"],
+                "reason": (
+                    f"Cours {c.get('domaine', '?')} niveau {c.get('niveau', '?')} "
+                    f"— sélection automatique (service IA temporairement indisponible)."
+                ),
+                "score": 60,
+            }
+        )
     return out
