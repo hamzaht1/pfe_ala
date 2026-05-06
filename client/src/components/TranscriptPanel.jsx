@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 
+import api from '../lib/api.js';
 import Icon from './layout/Icon.jsx';
 
 /**
@@ -7,25 +8,27 @@ import Icon from './layout/Icon.jsx';
  *
  * Props :
  *   - transcript : objet { text, segments[], language, status, error }
+ *   - contentItemId : ID du ContentItem (pour générer le résumé via API)
+ *   - existingSummary : aiTags.summary déjà calculé (pré-affiché si présent)
  *   - onSeek    : fonction (timeSec) => void, pour sauter à un moment précis
- *
- * Comportements :
- *   - Replié par défaut, déplié au click
- *   - Chaque segment cliquable → seek
- *   - Recherche texte qui surligne les correspondances
  */
-export default function TranscriptPanel({ transcript, onSeek }) {
+export default function TranscriptPanel({
+  transcript,
+  contentItemId,
+  existingSummary = null,
+  onSeek,
+}) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
 
   if (!transcript) return null;
 
-  // États non-disponibles
   if (transcript.status !== 'done') {
     return <TranscriptStatus transcript={transcript} />;
   }
 
-  const hasSegments = Array.isArray(transcript.segments) && transcript.segments.length > 0;
+  const hasSegments =
+    Array.isArray(transcript.segments) && transcript.segments.length > 0;
   if (!hasSegments && !transcript.text) return null;
 
   const langLabel =
@@ -59,7 +62,13 @@ export default function TranscriptPanel({ transcript, onSeek }) {
       </button>
 
       {open && (
-        <div className="border-t border-ink-100 p-4 space-y-3">
+        <div className="border-t border-ink-100 p-4 space-y-4">
+          {contentItemId && (
+            <SummarySection
+              contentItemId={contentItemId}
+              existingSummary={existingSummary}
+            />
+          )}
           <SearchBox value={query} onChange={setQuery} />
           {hasSegments ? (
             <SegmentsList
@@ -71,6 +80,77 @@ export default function TranscriptPanel({ transcript, onSeek }) {
             <PlainText text={transcript.text} query={query} />
           )}
         </div>
+      )}
+    </div>
+  );
+}
+
+function SummarySection({ contentItemId, existingSummary }) {
+  const [summary, setSummary] = useState(existingSummary);
+  const [status, setStatus] = useState(existingSummary ? 'cached' : 'idle');
+  const [error, setError] = useState(null);
+
+  async function generate(force = false) {
+    setStatus('loading');
+    setError(null);
+    try {
+      const { data } = await api.post(
+        `/content/${contentItemId}/summarize-video`,
+        { forceRefresh: force },
+      );
+      setSummary(data.summary);
+      setStatus(data.cached ? 'cached' : 'fresh');
+    } catch (err) {
+      setStatus('error');
+      setError(err.response?.data?.message || err.message);
+    }
+  }
+
+  return (
+    <div className="bg-brand-50 border border-brand-100 rounded-md p-3">
+      <div className="flex items-center justify-between mb-2">
+        <div className="flex items-center gap-2 text-sm">
+          <Icon name="sparkles" size={16} className="text-brand-600" />
+          <span className="font-semibold text-brand-700">Résumé IA</span>
+          {status === 'cached' && summary && (
+            <span className="badge-neutral text-[10px]">en cache</span>
+          )}
+          {status === 'fresh' && (
+            <span className="badge-success text-[10px]">généré</span>
+          )}
+        </div>
+        <button
+          type="button"
+          onClick={() => generate(status === 'cached')}
+          disabled={status === 'loading'}
+          className="text-xs text-brand-600 hover:underline disabled:opacity-50"
+        >
+          {status === 'loading'
+            ? 'Génération…'
+            : summary
+            ? '↻ Régénérer'
+            : 'Générer le résumé'}
+        </button>
+      </div>
+
+      {status === 'loading' && !summary && (
+        <p className="text-sm text-ink-500 italic">
+          Lecture de la transcription par le LLM…
+        </p>
+      )}
+      {summary && (
+        <div className="text-sm text-ink-800 leading-relaxed whitespace-pre-wrap">
+          {summary}
+        </div>
+      )}
+      {status === 'error' && (
+        <p className="text-xs text-danger-700">{error}</p>
+      )}
+      {!summary && status === 'idle' && (
+        <p className="text-xs text-ink-500 italic">
+          Clique sur « Générer le résumé » pour obtenir une synthèse en 2-3
+          phrases + points clés via Claude/Gemini.
+        </p>
       )}
     </div>
   );

@@ -16,6 +16,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.db import client as db_client
 from app.routers import assessment as assessment_router
+from app.routers import chat as chat_router
 from app.routers import content as content_router
 from app.routers import health, llm
 from app.routers import recommendations as recommendations_router
@@ -84,6 +85,7 @@ app.include_router(
 app.include_router(
     recommendations_router.router, prefix="/recommendations", tags=["recommendations"],
 )
+app.include_router(chat_router.router, prefix="/chat", tags=["chat"])
 
 
 @app.get("/", tags=["root"])

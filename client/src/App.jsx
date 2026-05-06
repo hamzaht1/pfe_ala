@@ -9,6 +9,7 @@ import AdminCourses from './pages/AdminCourses.jsx';
 import CourseDetail from './pages/CourseDetail.jsx';
 import QuizPage from './pages/QuizPage.jsx';
 import Dashboard from './pages/Dashboard.jsx';
+import Chat from './pages/Chat.jsx';
 import HealthCheck from './pages/HealthCheck.jsx';
 import Home from './pages/Home.jsx';
 import Insights from './pages/Insights.jsx';
@@ -48,6 +49,7 @@ export default function App() {
         <Route path="/library" element={<Library />} />
         <Route path="/library/:slug" element={<CourseDetail />} />
         <Route path="/insights" element={<Insights />} />
+        <Route path="/chat" element={<Chat />} />
 
         {/* Admin */}
         <Route

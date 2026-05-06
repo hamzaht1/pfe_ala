@@ -8,6 +8,7 @@ const APPRENANT_ITEMS = [
   { to: '/dashboard', icon: 'dashboard', label: 'Tableau de bord' },
   { to: '/library', icon: 'library', label: 'Bibliothèque' },
   { to: '/insights', icon: 'insights', label: 'Mes insights' },
+  { to: '/chat', icon: 'chat', label: 'Chat IA' },
 ];
 
 const ADMIN_ITEMS = [

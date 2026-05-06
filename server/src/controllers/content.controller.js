@@ -151,6 +151,56 @@ export async function reprocessContent(req, res, next) {
 }
 
 /**
+ * POST /api/content/:id/summarize-video
+ * Génère (ou retourne en cache) un résumé structuré de la transcription
+ * vidéo via le service Python.
+ */
+export async function summarizeVideo(req, res, next) {
+  try {
+    const item = await ContentItem.findById(req.params.id);
+    if (!item) {
+      return res.status(404).json({ error: 'NotFound' });
+    }
+    if (item.type !== CONTENT_TYPES.VIDEO) {
+      return res
+        .status(400)
+        .json({ error: 'BadRequest', message: 'Le résumé est réservé aux vidéos' });
+    }
+
+    const forceRefresh = req.body?.forceRefresh === true || req.query.refresh === '1';
+
+    let aiData;
+    try {
+      const { data } = await aiClient.post('/content/summarize-video', {
+        contentItemId: item._id.toString(),
+        forceRefresh,
+      });
+      aiData = data;
+    } catch (err) {
+      if (err.response) {
+        return res.status(err.response.status).json({
+          error: 'AIServiceError',
+          message: err.response.data?.detail || err.message,
+        });
+      }
+      logger.warn(`Video summary Python unreachable: ${err.message}`);
+      return res
+        .status(503)
+        .json({ error: 'AIServiceUnavailable', message: 'Service IA indisponible' });
+    }
+
+    return res.json({
+      summary: aiData.summary,
+      cached: aiData.cached,
+      provider: aiData.provider,
+      fallbackUsed: aiData.fallback_used,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+/**
  * GET /api/content/:id/subtitles.vtt
  * Sert le fichier WebVTT prêt pour la balise <track>. Pas de JWT : le VTT
  * est référencé comme src par la balise HTML5 video qui n'envoie pas

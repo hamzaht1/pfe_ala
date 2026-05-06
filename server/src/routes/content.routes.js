@@ -54,4 +54,11 @@ router.post(
   content.reprocessContent,
 );
 
+// Résumé IA d'une vidéo — tous rôles authentifiés
+router.post(
+  '/:id/summarize-video',
+  validate(idParamSchema),
+  content.summarizeVideo,
+);
+
 export default router;

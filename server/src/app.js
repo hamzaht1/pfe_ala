@@ -5,6 +5,7 @@ import morgan from 'morgan';
 
 import adminRouter from './routes/admin.routes.js';
 import authRouter from './routes/auth.routes.js';
+import chatRouter from './routes/chat.routes.js';
 import contentRouter from './routes/content.routes.js';
 import courseRouter from './routes/course.routes.js';
 import healthRouter from './routes/health.routes.js';
@@ -72,6 +73,7 @@ app.use('/api', reviewRouter);
 app.use('/api', progressRouter);
 app.use('/api', adminRouter);
 app.use('/api', insightsRouter);
+app.use('/api', chatRouter);
 
 // Erreurs
 app.use(notFoundHandler);

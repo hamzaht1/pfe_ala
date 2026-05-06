@@ -53,6 +53,8 @@ export default function ContentPlayer({ content }) {
         />
         <TranscriptPanel
           transcript={content.transcript}
+          contentItemId={content._id}
+          existingSummary={content.aiTags?.summary || null}
           onSeek={handleSeek}
         />
       </div>
