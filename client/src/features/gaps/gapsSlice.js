@@ -16,6 +16,18 @@ export const fetchGapAnalysis = createAsyncThunk(
   },
 );
 
+export const fetchDomainMastery = createAsyncThunk(
+  'gaps/fetchDomainMastery',
+  async (_, { rejectWithValue }) => {
+    try {
+      const { data } = await api.get('/insights/domain-mastery');
+      return data;
+    } catch (err) {
+      return rejectWithValue(err.response?.data || { message: err.message });
+    }
+  },
+);
+
 const initialState = {
   summary: '',
   weakTopics: [],
@@ -23,6 +35,11 @@ const initialState = {
   cached: false,
   status: 'idle',
   error: null,
+
+  // Domain mastery (radar)
+  domains: [],
+  domainStatus: 'idle',
+  domainTotalAnswered: 0,
 };
 
 const gapsSlice = createSlice({
@@ -45,6 +62,17 @@ const gapsSlice = createSlice({
       .addCase(fetchGapAnalysis.rejected, (state, action) => {
         state.status = 'error';
         state.error = action.payload?.message || 'Erreur analyse';
+      })
+      .addCase(fetchDomainMastery.pending, (state) => {
+        state.domainStatus = 'loading';
+      })
+      .addCase(fetchDomainMastery.fulfilled, (state, action) => {
+        state.domainStatus = 'ok';
+        state.domains = action.payload.domains || [];
+        state.domainTotalAnswered = action.payload.totalAnswered || 0;
+      })
+      .addCase(fetchDomainMastery.rejected, (state) => {
+        state.domainStatus = 'error';
       });
   },
 });
@@ -57,3 +85,7 @@ export const selectGapsAnsweredTotal = (s) => s.gaps.answeredTotal;
 export const selectGapsStatus = (s) => s.gaps.status;
 export const selectGapsCached = (s) => s.gaps.cached;
 export const selectGapsError = (s) => s.gaps.error;
+
+export const selectDomains = (s) => s.gaps.domains;
+export const selectDomainStatus = (s) => s.gaps.domainStatus;
+export const selectDomainTotalAnswered = (s) => s.gaps.domainTotalAnswered;

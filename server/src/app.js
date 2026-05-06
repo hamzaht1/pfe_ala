@@ -8,6 +8,7 @@ import authRouter from './routes/auth.routes.js';
 import contentRouter from './routes/content.routes.js';
 import courseRouter from './routes/course.routes.js';
 import healthRouter from './routes/health.routes.js';
+import insightsRouter from './routes/insights.routes.js';
 import llmRouter from './routes/llm.routes.js';
 import moduleFlatRouter, { nestedRouter as moduleNestedRouter } from './routes/module.routes.js';
 import notificationRouter from './routes/notification.routes.js';
@@ -74,6 +75,7 @@ app.use('/api', quizRouter);
 app.use('/api', reviewRouter);
 app.use('/api', progressRouter);
 app.use('/api', adminRouter);
+app.use('/api', insightsRouter);
 
 // Erreurs
 app.use(notFoundHandler);

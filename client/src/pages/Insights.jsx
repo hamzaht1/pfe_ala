@@ -2,12 +2,17 @@ import { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
 
+import { DomainRadarChart } from '../components/charts/AnalyticsCharts.jsx';
 import Icon from '../components/layout/Icon.jsx';
 import Breadcrumbs from '../components/ui/Breadcrumbs.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
 import LoadingSkeleton from '../components/ui/LoadingSkeleton.jsx';
 import {
+  fetchDomainMastery,
   fetchGapAnalysis,
+  selectDomains,
+  selectDomainStatus,
+  selectDomainTotalAnswered,
   selectGapsAnsweredTotal,
   selectGapsCached,
   selectGapsError,
@@ -52,14 +57,20 @@ export default function Insights() {
   const gapCached = useSelector(selectGapsCached);
   const gapError = useSelector(selectGapsError);
 
+  const domains = useSelector(selectDomains);
+  const domainStatus = useSelector(selectDomainStatus);
+  const domainTotal = useSelector(selectDomainTotalAnswered);
+
   useEffect(() => {
     if (recosStatus === 'idle') dispatch(fetchCourseRecommendations({ topK: 3 }));
     if (gapStatus === 'idle') dispatch(fetchGapAnalysis());
-  }, [dispatch, recosStatus, gapStatus]);
+    if (domainStatus === 'idle') dispatch(fetchDomainMastery());
+  }, [dispatch, recosStatus, gapStatus, domainStatus]);
 
   function refreshAll() {
     dispatch(fetchCourseRecommendations({ topK: 3, refresh: true }));
     dispatch(fetchGapAnalysis({ refresh: true }));
+    dispatch(fetchDomainMastery());
   }
 
   const isLoading = recosStatus === 'loading' || gapStatus === 'loading';
@@ -118,6 +129,38 @@ export default function Insights() {
           </div>
         </div>
       </div>
+
+      {/* Maîtrise par domaine — radar */}
+      <section className="card p-6">
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <h2 className="text-base font-semibold text-ink-800">
+              Ma maîtrise par domaine
+            </h2>
+            <p className="text-xs text-ink-500">
+              Taux de bonnes réponses sur les 6 grands domaines de maintenance.
+            </p>
+          </div>
+          {domainStatus === 'ok' && domainTotal > 0 && (
+            <span className="badge-neutral">{domainTotal} réponses</span>
+          )}
+        </div>
+        {domainStatus === 'loading' && (
+          <div className="h-80 flex items-center justify-center text-ink-500 text-sm">
+            Calcul en cours…
+          </div>
+        )}
+        {domainStatus === 'ok' && domainTotal === 0 && (
+          <EmptyState
+            icon="🎯"
+            title="Pas encore de quiz joué"
+            description="Termine un premier quiz pour voir ton profil de compétences se dessiner."
+          />
+        )}
+        {domainStatus === 'ok' && domainTotal > 0 && (
+          <DomainRadarChart domains={domains} />
+        )}
+      </section>
 
       {/* Recommandations */}
       <section className="card p-6">

@@ -6,8 +6,15 @@ import {
   CartesianGrid,
   Cell,
   Legend,
+  Line,
+  LineChart,
   Pie,
   PieChart,
+  PolarAngleAxis,
+  PolarGrid,
+  PolarRadiusAxis,
+  Radar,
+  RadarChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -199,6 +206,177 @@ export function DomainePieChart({ byDomaine }) {
           />
         </PieChart>
       </ResponsiveContainer>
+    </div>
+  );
+}
+
+/* ============================================================
+ * Sparkline — mini ligne pour stat cards (sans axes ni grid)
+ * data : [{ date, value }] ou liste de nombres
+ * ============================================================ */
+export function Sparkline({
+  data,
+  color = BRAND,
+  height = 36,
+  filled = true,
+  hint,
+}) {
+  if (!data || data.length === 0) {
+    return (
+      <div
+        className="w-full text-[10px] text-ink-400 italic flex items-center"
+        style={{ height }}
+      >
+        {hint || 'Pas encore de données'}
+      </div>
+    );
+  }
+
+  const series = data.map((d, i) =>
+    typeof d === 'number'
+      ? { i, v: d }
+      : { i, v: d.value, date: d.date },
+  );
+  const id = `spark-${Math.random().toString(36).slice(2, 8)}`;
+
+  return (
+    <div className="w-full" style={{ height }}>
+      <ResponsiveContainer>
+        {filled ? (
+          <AreaChart data={series} margin={{ top: 2, right: 0, bottom: 0, left: 0 }}>
+            <defs>
+              <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor={color} stopOpacity={0.45} />
+                <stop offset="95%" stopColor={color} stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <Area
+              type="monotone"
+              dataKey="v"
+              stroke={color}
+              strokeWidth={2}
+              fill={`url(#${id})`}
+              isAnimationActive={false}
+              dot={false}
+              activeDot={{ r: 3, strokeWidth: 0, fill: color }}
+            />
+            <Tooltip
+              content={<SparkTooltip />}
+              cursor={{ stroke: color, strokeOpacity: 0.3 }}
+            />
+          </AreaChart>
+        ) : (
+          <LineChart data={series} margin={{ top: 2, right: 0, bottom: 0, left: 0 }}>
+            <Line
+              type="monotone"
+              dataKey="v"
+              stroke={color}
+              strokeWidth={2}
+              isAnimationActive={false}
+              dot={false}
+              activeDot={{ r: 3, strokeWidth: 0, fill: color }}
+            />
+            <Tooltip
+              content={<SparkTooltip />}
+              cursor={{ stroke: color, strokeOpacity: 0.3 }}
+            />
+          </LineChart>
+        )}
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+function SparkTooltip({ active, payload }) {
+  if (!active || !payload?.length) return null;
+  const p = payload[0];
+  return (
+    <div className="card !shadow-card-hover px-2 py-1 text-[11px]">
+      {p.payload?.date && (
+        <span className="text-ink-500 mr-2">{p.payload.date.slice(5)}</span>
+      )}
+      <span className="font-semibold text-ink-800 tabular-nums">{p.value}</span>
+    </div>
+  );
+}
+
+/* ============================================================
+ * DomainRadarChart — maîtrise par domaine (6 axes 0-100)
+ * data : [{ domaine, correctRate, answered, correct }]
+ * ============================================================ */
+const DOMAINE_LABEL = {
+  hydraulique: 'Hydraulique',
+  electrique: 'Électrique',
+  pneumatique: 'Pneumatique',
+  mecanique: 'Mécanique',
+  automatisme: 'Automatisme',
+  securite: 'Sécurité',
+};
+
+export function DomainRadarChart({ domains }) {
+  const { grid, axis } = chartColors();
+
+  if (!domains || domains.length === 0) {
+    return (
+      <p className="text-sm text-ink-500">
+        Pas encore de données par domaine.
+      </p>
+    );
+  }
+
+  const data = domains.map((d) => ({
+    domaine: DOMAINE_LABEL[d.domaine] || d.domaine,
+    rate: d.correctRate,
+    answered: d.answered,
+    correct: d.correct,
+  }));
+
+  return (
+    <div className="h-80">
+      <ResponsiveContainer>
+        <RadarChart data={data} cx="50%" cy="50%" outerRadius="78%">
+          <PolarGrid stroke={grid} />
+          <PolarAngleAxis
+            dataKey="domaine"
+            tick={{ fill: axis, fontSize: 11 }}
+          />
+          <PolarRadiusAxis
+            angle={90}
+            domain={[0, 100]}
+            tick={{ fill: axis, fontSize: 10 }}
+            stroke={grid}
+            tickCount={5}
+          />
+          <Radar
+            name="Bonnes réponses"
+            dataKey="rate"
+            stroke={BRAND}
+            strokeWidth={2}
+            fill={BRAND}
+            fillOpacity={0.25}
+          />
+          <Tooltip content={<RadarTooltip />} />
+        </RadarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+function RadarTooltip({ active, payload }) {
+  if (!active || !payload?.length) return null;
+  const p = payload[0].payload;
+  return (
+    <div className="card !shadow-card-hover px-3 py-2 text-xs">
+      <p className="font-semibold text-ink-800 mb-1">{p.domaine}</p>
+      <p className="text-ink-600">
+        Taux de réussite :{' '}
+        <span className="font-semibold text-brand-600 tabular-nums">
+          {p.rate}%
+        </span>
+      </p>
+      <p className="text-ink-500 text-[11px]">
+        {p.correct}/{p.answered} bonnes réponses
+      </p>
     </div>
   );
 }

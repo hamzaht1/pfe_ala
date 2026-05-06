@@ -5,6 +5,7 @@ import {
   ActivityAreaChart,
   CompletionBarChart,
   DomainePieChart,
+  Sparkline,
 } from '../components/charts/AnalyticsCharts.jsx';
 import Icon from '../components/layout/Icon.jsx';
 import Breadcrumbs from '../components/ui/Breadcrumbs.jsx';
@@ -91,6 +92,12 @@ export default function AdminAnalytics() {
               color="success"
               label="Quiz 30 j"
               value={data.activity?.completedLast30d}
+              sparkData={(data.activity?.byDay || []).map((d) => ({
+                date: d.date,
+                value: d.count,
+              }))}
+              sparkColor="#28c76f"
+              sparkHint="aucune session"
             />
             <Stat
               icon="analytics"
@@ -101,6 +108,11 @@ export default function AdminAnalytics() {
                   ? `${data.activity.avgScoreLast30d}/100`
                   : '—'
               }
+              sparkData={(data.activity?.byDay || [])
+                .filter((d) => d.avgScore != null)
+                .map((d) => ({ date: d.date, value: d.avgScore }))}
+              sparkColor="#ff9f43"
+              sparkHint="aucun score"
             />
           </div>
 
@@ -161,23 +173,42 @@ const STAT_BG = {
   danger: 'bg-danger-100 text-danger-500',
 };
 
-function Stat({ icon, color = 'brand', label, value, hint }) {
+function Stat({
+  icon,
+  color = 'brand',
+  label,
+  value,
+  hint,
+  sparkData,
+  sparkColor,
+  sparkHint,
+}) {
   return (
-    <div className="card p-5 flex items-center gap-3">
-      <div
-        className={`w-11 h-11 rounded-lg flex items-center justify-center ${STAT_BG[color]}`}
-      >
-        <Icon name={icon} size={20} />
+    <div className="card p-5 flex flex-col gap-3">
+      <div className="flex items-center gap-3">
+        <div
+          className={`w-11 h-11 rounded-lg flex items-center justify-center ${STAT_BG[color]}`}
+        >
+          <Icon name={icon} size={20} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-xs uppercase tracking-wide text-ink-400 truncate">
+            {label}
+          </p>
+          <p className="text-xl font-bold text-ink-800 leading-tight">
+            {value != null ? value : '—'}
+          </p>
+          {hint && <p className="text-xs text-ink-500 truncate">{hint}</p>}
+        </div>
       </div>
-      <div className="min-w-0">
-        <p className="text-xs uppercase tracking-wide text-ink-400 truncate">
-          {label}
-        </p>
-        <p className="text-xl font-bold text-ink-800 leading-tight">
-          {value != null ? value : '—'}
-        </p>
-        {hint && <p className="text-xs text-ink-500 truncate">{hint}</p>}
-      </div>
+      {sparkData !== undefined && (
+        <Sparkline
+          data={sparkData}
+          color={sparkColor}
+          height={32}
+          hint={sparkHint}
+        />
+      )}
     </div>
   );
 }
