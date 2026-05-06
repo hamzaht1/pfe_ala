@@ -92,9 +92,9 @@ export default function NotificationBell() {
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-80 bg-white border border-slate-200 rounded-xl shadow-lg z-20 max-h-[70vh] overflow-hidden flex flex-col">
-          <div className="flex items-center justify-between p-3 border-b border-slate-100">
-            <p className="font-semibold text-sm">Notifications</p>
+        <div className="absolute right-0 mt-2 w-80 bg-card border border-ink-200 rounded-md shadow-card-hover z-20 max-h-[70vh] overflow-hidden flex flex-col">
+          <div className="flex items-center justify-between p-3 border-b border-ink-200">
+            <p className="font-semibold text-sm text-ink-800">Notifications</p>
             {unread > 0 && (
               <button
                 type="button"
@@ -108,7 +108,7 @@ export default function NotificationBell() {
 
           <div className="overflow-y-auto flex-1">
             {items.length === 0 && (
-              <p className="p-4 text-sm text-slate-500 text-center">
+              <p className="p-4 text-sm text-ink-500 text-center">
                 Aucune notification.
               </p>
             )}
@@ -121,17 +121,17 @@ export default function NotificationBell() {
                   <div className="flex-1 min-w-0">
                     <p
                       className={`text-sm leading-snug ${
-                        n.readAt ? 'text-slate-600' : 'font-semibold text-slate-800'
+                        n.readAt ? 'text-ink-600' : 'font-semibold text-ink-800'
                       }`}
                     >
                       {n.title}
                     </p>
                     {n.body && (
-                      <p className="text-xs text-slate-500 leading-snug mt-0.5">
+                      <p className="text-xs text-ink-500 leading-snug mt-0.5">
                         {n.body}
                       </p>
                     )}
-                    <p className="text-[10px] text-slate-400 mt-1">
+                    <p className="text-[10px] text-ink-400 mt-1">
                       {formatRelative(n.createdAt)}
                     </p>
                   </div>
@@ -140,7 +140,7 @@ export default function NotificationBell() {
                   )}
                 </div>
               );
-              const className = `block px-3 py-2.5 border-b border-slate-100 last:border-0 hover:bg-slate-50 transition cursor-pointer text-left w-full`;
+              const className = `block px-3 py-2.5 border-b border-ink-100 last:border-0 hover:bg-ink-50 transition cursor-pointer text-left w-full`;
               if (n.link) {
                 return (
                   <Link

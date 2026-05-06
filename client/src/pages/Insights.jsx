@@ -213,7 +213,7 @@ export default function Insights() {
                             ? `/library/${m.courseSlug}`
                             : `/quiz/${m._id}`
                         }
-                        className="inline-flex items-center gap-1 text-xs bg-white hover:bg-brand-50 text-brand-600 border border-brand-200 px-2.5 py-1 rounded-md transition"
+                        className="inline-flex items-center gap-1 text-xs bg-card hover:bg-brand-50 text-brand-600 border border-brand-200 px-2.5 py-1 rounded-md transition"
                       >
                         <Icon name="reviews" size={12} />
                         Rejouer {m.title}

@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { Link, useNavigate } from 'react-router-dom';
 
 import { logoutUser, selectUser } from '../../features/auth/authSlice.js';
+import { useTheme } from '../../lib/useTheme.js';
 import NotificationBell from '../NotificationBell.jsx';
 import Icon from './Icon.jsx';
 
@@ -16,6 +17,7 @@ export default function Topbar({ onMenuClick }) {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const user = useSelector(selectUser);
+  const [theme, setTheme] = useTheme();
 
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef(null);
@@ -43,13 +45,13 @@ export default function Topbar({ onMenuClick }) {
   }
 
   return (
-    <header className="sticky top-0 z-20 bg-white/80 backdrop-blur-md border-b border-ink-100 shadow-topbar">
+    <header className="sticky top-0 z-20 bg-card/80 backdrop-blur-md border-b border-ink-200 shadow-topbar">
       <div className="h-16 px-4 sm:px-6 flex items-center gap-3">
         {/* Mobile: hamburger */}
         <button
           type="button"
           onClick={onMenuClick}
-          className="lg:hidden w-9 h-9 rounded-md hover:bg-ink-100 flex items-center justify-center"
+          className="lg:hidden w-9 h-9 rounded-md hover:bg-ink-100 flex items-center justify-center text-ink-700"
           aria-label="Ouvrir le menu"
         >
           <Icon name="menu" />
@@ -65,12 +67,23 @@ export default function Topbar({ onMenuClick }) {
               name="q"
               type="search"
               placeholder="Rechercher une formation…"
-              className="w-full pl-10 pr-3 py-2 text-sm bg-ink-50 hover:bg-white border border-transparent hover:border-ink-200 focus:bg-white focus:border-brand-500 focus:ring-2 focus:ring-brand-100 rounded-md outline-none transition"
+              className="w-full pl-10 pr-3 py-2 text-sm bg-ink-50 hover:bg-card border border-transparent hover:border-ink-200 focus:bg-card focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 rounded-md outline-none transition text-ink-800"
             />
           </label>
         </form>
 
         <div className="ml-auto flex items-center gap-1">
+          {/* Theme toggle */}
+          <button
+            type="button"
+            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+            className="w-9 h-9 rounded-full hover:bg-ink-100 flex items-center justify-center text-ink-600 hover:text-brand-500 transition"
+            aria-label={theme === 'dark' ? 'Passer en clair' : 'Passer en sombre'}
+            title={theme === 'dark' ? 'Mode clair' : 'Mode sombre'}
+          >
+            <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={18} />
+          </button>
+
           <NotificationBell />
 
           {/* User menu */}
@@ -99,7 +112,7 @@ export default function Topbar({ onMenuClick }) {
                 role="menu"
                 className="absolute right-0 mt-2 w-60 card overflow-hidden"
               >
-                <div className="p-4 border-b border-ink-100 bg-ink-50">
+                <div className="p-4 border-b border-ink-200 bg-ink-50">
                   <p className="text-sm font-semibold text-ink-800">
                     {user?.firstName} {user?.lastName}
                   </p>
@@ -127,14 +140,14 @@ export default function Topbar({ onMenuClick }) {
                     </Link>
                   </li>
                 </ul>
-                <div className="border-t border-ink-100">
+                <div className="border-t border-ink-200">
                   <button
                     type="button"
                     onClick={() => {
                       setMenuOpen(false);
                       dispatch(logoutUser());
                     }}
-                    className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-danger-600 hover:bg-danger-50"
+                    className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-danger-600 hover:bg-danger-50 dark:hover:bg-danger-100"
                   >
                     <Icon name="logout" size={16} />
                     Se déconnecter

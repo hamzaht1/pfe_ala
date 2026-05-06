@@ -42,7 +42,7 @@ export default function Register() {
   const isLoading = status === 'loading';
 
   return (
-    <div className="min-h-screen flex bg-white">
+    <div className="min-h-screen flex bg-background">
       {/* Brand panel */}
       <aside className="hidden lg:flex lg:w-1/2 relative bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 items-center justify-center p-12 text-white overflow-hidden">
         <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-white/10" />
@@ -70,7 +70,7 @@ export default function Register() {
       </aside>
 
       {/* Form */}
-      <main className="flex-1 flex items-center justify-center p-6 lg:p-12 bg-ink-50">
+      <main className="flex-1 flex items-center justify-center p-6 lg:p-12 bg-background">
         <div className="w-full max-w-md">
           <div className="lg:hidden flex items-center gap-2 mb-6">
             <div className="w-9 h-9 rounded-md bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center text-white font-bold">

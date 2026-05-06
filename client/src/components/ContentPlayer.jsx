@@ -24,7 +24,7 @@ export default function ContentPlayer({ content }) {
           subtitlesLang={content.transcript?.language || 'fr'}
         />
         {content.transcript?.status && content.transcript.status !== 'done' && (
-          <p className="text-xs text-slate-500 mt-1 italic">
+          <p className="text-xs text-ink-500 mt-1 italic">
             {content.transcript.status === 'processing'
               ? 'Transcription en cours…'
               : content.transcript.status === 'failed'
@@ -44,7 +44,7 @@ export default function ContentPlayer({ content }) {
   if (content.type === 'html') {
     return (
       <div
-        className="prose prose-sm max-w-none bg-white border border-slate-200 rounded-lg p-4"
+        className="prose prose-sm max-w-none bg-card border border-ink-200 rounded-md p-4 text-ink-800"
         // eslint-disable-next-line react/no-danger
         dangerouslySetInnerHTML={{ __html: content.htmlContent || '' }}
       />
@@ -60,7 +60,7 @@ export default function ContentPlayer({ content }) {
 
 function EmptyPlaceholder({ label }) {
   return (
-    <div className="border border-dashed border-slate-300 rounded-lg p-6 text-center text-sm text-slate-500">
+    <div className="border border-dashed border-ink-300 rounded-md p-6 text-center text-sm text-ink-500">
       {label}
     </div>
   );

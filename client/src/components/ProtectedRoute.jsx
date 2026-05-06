@@ -29,7 +29,7 @@ export default function ProtectedRoute({ children, roles }) {
   if (status === 'hydrating' || status === 'loading') {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <p className="text-slate-500">Chargement…</p>
+        <p className="text-ink-500">Chargement…</p>
       </div>
     );
   }
@@ -43,9 +43,9 @@ export default function ProtectedRoute({ children, roles }) {
   if (roles && !roles.includes(user.role)) {
     return (
       <div className="min-h-screen flex items-center justify-center p-6">
-        <div className="max-w-md bg-white rounded-xl shadow-sm p-8 text-center">
-          <h2 className="text-xl font-bold text-red-600 mb-2">Accès refusé</h2>
-          <p className="text-slate-600">
+        <div className="max-w-md card p-8 text-center">
+          <h2 className="text-xl font-bold text-danger-600 mb-2">Accès refusé</h2>
+          <p className="text-ink-600">
             Cette page est réservée aux rôles : {roles.join(', ')}.
           </p>
         </div>

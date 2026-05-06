@@ -7,7 +7,10 @@ import App from './App.jsx';
 import { store } from './app/store.js';
 import { fetchCurrentUser } from './features/auth/authSlice.js';
 import { getAccessToken } from './lib/api.js';
+import { bootstrapTheme } from './lib/useTheme.js';
 import './index.css';
+
+bootstrapTheme();
 
 // Hydratation : si un token traîne en localStorage, on récupère l'user au boot
 if (getAccessToken()) {

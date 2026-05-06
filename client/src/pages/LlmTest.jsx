@@ -135,9 +135,9 @@ export default function LlmTest() {
           <p>{error.message}</p>
           {error.message?.includes('API key not configured') && (
             <p className="text-xs mt-2">
-              Ajoute <code className="bg-white px-1 rounded">OPENROUTER_API_KEY</code> (ou{' '}
-              <code className="bg-white px-1 rounded">GROQ_API_KEY</code>) dans ton{' '}
-              <code className="bg-white px-1 rounded">.env</code> et relance le service Python.
+              Ajoute <code className="bg-ink-100 px-1 rounded">OPENROUTER_API_KEY</code> (ou{' '}
+              <code className="bg-ink-100 px-1 rounded">GROQ_API_KEY</code>) dans ton{' '}
+              <code className="bg-ink-100 px-1 rounded">.env</code> et relance le service Python.
             </p>
           )}
         </div>

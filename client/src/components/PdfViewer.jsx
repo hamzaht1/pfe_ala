@@ -24,25 +24,25 @@ export default function PdfViewer({ src, maxWidth = 800 }) {
   };
 
   return (
-    <div className="border border-slate-200 rounded-lg bg-slate-50 p-3">
+    <div className="border border-ink-200 rounded-md bg-ink-50 p-3">
       <div className="flex items-center justify-between mb-2 text-xs">
         <div className="space-x-2">
           <button
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             disabled={page <= 1 || loading}
-            className="bg-white border border-slate-300 rounded px-2 py-1 disabled:opacity-40"
+            className="bg-card border border-ink-200 rounded px-2 py-1 disabled:opacity-40 text-ink-700"
           >
             Précédent
           </button>
           <button
             onClick={() => setPage((p) => Math.min(numPages, p + 1))}
             disabled={page >= numPages || loading}
-            className="bg-white border border-slate-300 rounded px-2 py-1 disabled:opacity-40"
+            className="bg-card border border-ink-200 rounded px-2 py-1 disabled:opacity-40 text-ink-700"
           >
             Suivant
           </button>
         </div>
-        <span className="text-slate-500">
+        <span className="text-ink-500">
           {loading ? 'Chargement…' : `Page ${page} / ${numPages}`}
         </span>
         <a
@@ -56,15 +56,15 @@ export default function PdfViewer({ src, maxWidth = 800 }) {
       </div>
 
       {error ? (
-        <div className="text-sm text-red-600 p-4">{error}</div>
+        <div className="text-sm text-danger-600 p-4">{error}</div>
       ) : (
-        <div className="flex justify-center bg-white rounded">
+        <div className="flex justify-center bg-card rounded">
           <Document
             file={src}
             onLoadSuccess={onLoadSuccess}
             onLoadError={onLoadError}
             loading={
-              <div className="text-sm text-slate-500 p-6">Chargement PDF…</div>
+              <div className="text-sm text-ink-500 p-6">Chargement PDF…</div>
             }
           >
             <Page

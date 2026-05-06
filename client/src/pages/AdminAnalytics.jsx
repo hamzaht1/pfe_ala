@@ -1,6 +1,11 @@
 import { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 
+import {
+  ActivityAreaChart,
+  CompletionBarChart,
+  DomainePieChart,
+} from '../components/charts/AnalyticsCharts.jsx';
 import Icon from '../components/layout/Icon.jsx';
 import Breadcrumbs from '../components/ui/Breadcrumbs.jsx';
 import ErrorBanner from '../components/ui/ErrorBanner.jsx';
@@ -99,12 +104,23 @@ export default function AdminAnalytics() {
             />
           </div>
 
-          <Section title="Activité 30 derniers jours">
-            <ActivityChart data={data.activity?.byDay || []} />
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="lg:col-span-2">
+              <Section title="Activité 30 derniers jours">
+                <ActivityAreaChart data={data.activity?.byDay || []} />
+              </Section>
+            </div>
+            <Section title="Cours par domaine">
+              <DomainePieChart byDomaine={data.courses?.byDomaine} />
+            </Section>
+          </div>
+
+          <Section title="Complétion par cours (top 8)">
+            <CompletionBarChart rows={data.coursesCompletion || []} />
           </Section>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Section title="Complétion par cours">
+            <Section title="Détail complétion">
               <CompletionTable rows={data.coursesCompletion || []} />
             </Section>
             <Section title="Modules les plus difficiles">
@@ -166,40 +182,13 @@ function Stat({ icon, color = 'brand', label, value, hint }) {
   );
 }
 
-function ActivityChart({ data }) {
-  if (data.length === 0) {
-    return (
-      <p className="text-sm text-ink-500">Aucune session terminée sur 30 j.</p>
-    );
-  }
-  const max = Math.max(...data.map((d) => d.count), 1);
-  return (
-    <div>
-      <div className="flex items-end gap-1 h-32 border-b border-ink-100 pb-1">
-        {data.map((d) => (
-          <div
-            key={d.date}
-            className="flex-1 bg-brand-200 hover:bg-brand-500 rounded-t transition relative group cursor-pointer"
-            style={{ height: `${Math.max(2, (d.count / max) * 100)}%` }}
-            title={`${d.date} — ${d.count} sessions, score moyen ${d.avgScore ?? '—'}`}
-          />
-        ))}
-      </div>
-      <div className="flex justify-between text-[10px] text-ink-400 mt-2">
-        <span>{data[0].date}</span>
-        <span>{data[data.length - 1].date}</span>
-      </div>
-    </div>
-  );
-}
-
 function CompletionTable({ rows }) {
   if (rows.length === 0) return <p className="text-sm text-ink-500">—</p>;
   return (
     <div className="overflow-x-auto -mx-2">
       <table className="w-full text-sm">
         <thead>
-          <tr className="text-xs text-ink-400 border-b border-ink-100">
+          <tr className="text-xs text-ink-400 border-b border-ink-200">
             <th className="text-left py-2 px-2 font-medium">Cours</th>
             <th className="text-right py-2 px-2 font-medium">Inscrits</th>
             <th className="text-right py-2 px-2 font-medium">Complétés</th>
@@ -208,13 +197,13 @@ function CompletionTable({ rows }) {
         </thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.courseId} className="border-b border-ink-50 last:border-0">
+            <tr key={r.courseId} className="border-b border-ink-100 last:border-0">
               <td className="py-2.5 px-2">
                 <p className="font-medium text-ink-800">{r.title}</p>
                 <p className="text-xs text-ink-400">{r.domaine}</p>
               </td>
-              <td className="text-right py-2.5 px-2">{r.enrolled}</td>
-              <td className="text-right py-2.5 px-2">{r.completed}</td>
+              <td className="text-right py-2.5 px-2 text-ink-700">{r.enrolled}</td>
+              <td className="text-right py-2.5 px-2 text-ink-700">{r.completed}</td>
               <td className="text-right py-2.5 px-2">
                 <CompletionPct value={r.completionRate} />
               </td>
@@ -279,7 +268,7 @@ function TopPerformers({ rows }) {
               .slice(0, 2)
               .join('')
               .toUpperCase()}
-            <span className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-warning-500 text-white text-[10px] font-bold flex items-center justify-center border-2 border-white">
+            <span className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-warning-500 text-white text-[10px] font-bold flex items-center justify-center border-2 border-card">
               {i + 1}
             </span>
           </div>
