@@ -17,7 +17,7 @@ import progressRouter from './routes/progress.routes.js';
 import recommendationRouter from './routes/recommendation.routes.js';
 import reviewRouter from './routes/review.routes.js';
 import { errorHandler, notFoundHandler } from './middleware/error.js';
-import { aiLimiter, globalLimiter, pollingLimiter } from './middleware/rateLimits.js';
+import { globalLimiter } from './middleware/rateLimits.js';
 
 const app = express();
 
@@ -27,12 +27,9 @@ app.use(
     contentSecurityPolicy: {
       useDefaults: true,
       directives: {
-        // Cloudinary delivers media (images + videos)
         'img-src': ["'self'", 'data:', 'https://res.cloudinary.com'],
         'media-src': ["'self'", 'data:', 'https://res.cloudinary.com'],
-        // L'API Node est appelée depuis le client Vercel
         'connect-src': ["'self'", 'https://res.cloudinary.com'],
-        // Pas de scripts inline ; React produit des scripts hashés.
         'script-src': ["'self'"],
       },
     },
@@ -50,21 +47,20 @@ app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true }));
 app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
 
-// Health endpoints exempts du rate limiter (utilisés par les sondes Railway).
+// Health endpoints exempts de tout limiter (sondes Railway).
 app.use('/api/health', healthRouter);
 
-// Filet global pour le reste de l'API.
+// Filet global pour le reste de l'API (skip en dev).
 app.use('/api', globalLimiter);
 
 // Auth a son propre limiter strict défini dans auth.routes.js.
 app.use('/api/auth', authRouter);
 
-// Routes "lourdes" IA : limiter dédié.
-app.use('/api/llm', aiLimiter, llmRouter);
-app.use('/api', aiLimiter, recommendationRouter);
-
-// Polling fréquent → limiter polling.
-app.use('/api', pollingLimiter, notificationRouter);
+// Les routers attachent eux-mêmes leurs limiters spécifiques (aiLimiter
+// pour /llm + /recommendations, pollingLimiter pour /notifications).
+app.use('/api/llm', llmRouter);
+app.use('/api', recommendationRouter);
+app.use('/api', notificationRouter);
 
 // Routes standards.
 app.use('/api/content', contentRouter);

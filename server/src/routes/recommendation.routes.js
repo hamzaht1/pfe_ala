@@ -2,6 +2,7 @@ import { Router } from 'express';
 
 import * as reco from '../controllers/recommendation.controller.js';
 import { requireAuth } from '../middleware/auth.js';
+import { aiLimiter } from '../middleware/rateLimits.js';
 import { validate } from '../middleware/validate.js';
 import {
   getGapAnalysisSchema,
@@ -11,7 +12,7 @@ import {
 
 const router = Router();
 
-router.use(requireAuth);
+router.use(requireAuth, aiLimiter);
 
 router.get(
   '/recommendations/courses',

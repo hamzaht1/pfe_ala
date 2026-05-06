@@ -2,6 +2,7 @@ import { Router } from 'express';
 
 import * as notif from '../controllers/notification.controller.js';
 import { requireAuth } from '../middleware/auth.js';
+import { pollingLimiter } from '../middleware/rateLimits.js';
 import { validate } from '../middleware/validate.js';
 import {
   listNotificationsSchema,
@@ -10,7 +11,7 @@ import {
 
 const router = Router();
 
-router.use(requireAuth);
+router.use(requireAuth, pollingLimiter);
 
 router.get('/notifications', validate(listNotificationsSchema), notif.listNotifications);
 router.get('/notifications/unread-count', notif.unreadCount);

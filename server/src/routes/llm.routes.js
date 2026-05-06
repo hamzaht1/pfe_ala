@@ -2,6 +2,7 @@ import { Router } from 'express';
 
 import * as llm from '../controllers/llm.controller.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
+import { aiLimiter } from '../middleware/rateLimits.js';
 import { validate } from '../middleware/validate.js';
 import { ROLES } from '../models/constants.js';
 import {
@@ -11,8 +12,8 @@ import {
 
 const router = Router();
 
-// Tous les endpoints LLM sont réservés aux admins (coût API + debug)
-router.use(requireAuth, requireRole(ROLES.ADMIN));
+// Limit IA + auth admin
+router.use(aiLimiter, requireAuth, requireRole(ROLES.ADMIN));
 
 router.post('/test', validate(llmTestSchema), llm.testLlm);
 router.post('/complete', validate(llmCompleteSchema), llm.completeLlm);
