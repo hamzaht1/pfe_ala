@@ -19,6 +19,7 @@ export default function VideoPlayer({
   poster = null,
   subtitlesUrl = null,
   subtitlesLang = 'fr',
+  onReady = null,
 }) {
   const videoElementRef = useRef(null);
   const playerRef = useRef(null);
@@ -50,13 +51,17 @@ export default function VideoPlayer({
       );
     }
 
+    if (onReady) {
+      player.ready(() => onReady(player));
+    }
+
     return () => {
       if (playerRef.current) {
         playerRef.current.dispose();
         playerRef.current = null;
       }
     };
-  }, [src, type, poster, subtitlesUrl, subtitlesLang]);
+  }, [src, type, poster, subtitlesUrl, subtitlesLang, onReady]);
 
   return (
     <div data-vjs-player className="rounded-lg overflow-hidden">
