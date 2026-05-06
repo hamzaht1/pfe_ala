@@ -80,14 +80,26 @@ async def generate_quiz_endpoint(body: GenerateQuizRequest) -> GenerateQuizRespo
             detail="Aucun contenu trouvé pour ce module — uploadez du contenu d'abord",
         )
 
-    # 3. Générer via LLM
-    questions_data = await generate_quiz(
-        chunks,
-        num_questions=body.num_questions,
-        domaine=domaine,
-        niveau=niveau,
-        provider=body.provider,
-    )
+    # 3. Générer via LLM (cascade providers OpenRouter → Groq)
+    try:
+        questions_data = await generate_quiz(
+            chunks,
+            num_questions=body.num_questions,
+            domaine=domaine,
+            niveau=niveau,
+            provider=body.provider,
+        )
+    except RuntimeError as exc:
+        # Tous les providers ont échoué (rate-limit upstream OpenRouter free
+        # tier + pas de clé Groq, ou les deux saturés)
+        logger.warning("Quiz gen failed: %s", exc)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=(
+                "Service IA temporairement saturé (free tier rate-limit). "
+                "Réessaie dans quelques minutes."
+            ),
+        ) from exc
 
     # 4. Persister dans la collection questions
     questions_col = db_client.db()["questions"]

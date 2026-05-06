@@ -15,8 +15,10 @@ import logging
 import re
 from typing import Any
 
+from openai import OpenAIError
 from pydantic import BaseModel, Field
 
+from app.config import settings
 from app.llm import client as llm_client
 from app.llm.client import Provider
 
@@ -140,14 +142,40 @@ async def generate_quiz(
         f"Rappel : réponse en JSON uniquement."
     )
 
-    result = await llm_client.chat_complete(
-        prompt=user_prompt,
-        system=_SYSTEM,
-        provider=provider,
-        temperature=0.4,
-        max_tokens=4096,
-        response_format={"type": "json_object"},
-    )
+    # Cascade providers : OpenRouter (free) en premier, Groq en fallback
+    # automatique si rate-limit upstream. Les modèles free OpenRouter sont
+    # routés via plusieurs providers (Venice, etc.) qui saturent vite.
+    providers_to_try: list[Provider] = [provider]
+    if provider == Provider.OPENROUTER and settings.groq_api_key:
+        providers_to_try.append(Provider.GROQ)
+
+    result = None
+    last_error: Exception | None = None
+    for attempt_provider in providers_to_try:
+        try:
+            result = await llm_client.chat_complete(
+                prompt=user_prompt,
+                system=_SYSTEM,
+                provider=attempt_provider,
+                temperature=0.4,
+                max_tokens=4096,
+                response_format={"type": "json_object"},
+            )
+            logger.info("Quiz gen via %s OK", attempt_provider.value)
+            break
+        except OpenAIError as exc:
+            logger.warning(
+                "Quiz gen via %s failed (%s) — trying next provider",
+                attempt_provider.value,
+                exc,
+            )
+            last_error = exc
+            continue
+
+    if result is None:
+        raise RuntimeError(
+            f"Tous les providers LLM ont échoué : {last_error}",
+        )
 
     parsed = _extract_json(result["content"])
     if not parsed or "questions" not in parsed:
