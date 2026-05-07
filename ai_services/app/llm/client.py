@@ -165,3 +165,86 @@ async def chat_complete(
         "latency_ms": latency_ms,
         "fallback_used": False,
     }
+
+
+async def chat_complete_multimodal(
+    messages: list[dict[str, Any]],
+    *,
+    provider: Provider = Provider.OPENROUTER,
+    model: Optional[str] = None,
+    temperature: float = 0.7,
+    max_tokens: int = 1024,
+    cascade_to_groq: bool = True,
+) -> dict[str, Any]:
+    """
+    Variant qui accepte des messages déjà formattés (OpenAI multimodal),
+    pour le chat avec pièces jointes images.
+
+    Format messages :
+      [
+        {"role": "system", "content": "..."},
+        {"role": "user", "content": [
+            {"type": "text", "text": "..."},
+            {"type": "image_url", "image_url": {"url": "https://..."}}
+        ]},
+        {"role": "assistant", "content": "..."},
+      ]
+    """
+    client = get_client(provider)
+    resolved_model = model or default_model(provider)
+
+    kwargs: dict[str, Any] = {
+        "model": resolved_model,
+        "messages": messages,
+        "temperature": temperature,
+        "max_tokens": max_tokens,
+    }
+
+    started = time.time()
+    try:
+        resp = await client.chat.completions.create(**kwargs)
+    except OpenAIError as exc:
+        if (
+            cascade_to_groq
+            and provider == Provider.OPENROUTER
+            and settings.groq_api_key
+        ):
+            logger.warning(
+                "Multimodal OpenRouter failed (%s) — cascading to Groq",
+                str(exc)[:140],
+            )
+            fallback = await chat_complete_multimodal(
+                messages=messages,
+                provider=Provider.GROQ,
+                model=None,
+                temperature=temperature,
+                max_tokens=max_tokens,
+                cascade_to_groq=False,
+            )
+            fallback["fallback_used"] = True
+            return fallback
+        logger.error(
+            "Multimodal LLM failed (%s/%s): %s",
+            provider.value,
+            resolved_model,
+            exc,
+        )
+        raise
+
+    latency_ms = round((time.time() - started) * 1000)
+    choice = resp.choices[0]
+    usage = resp.usage
+
+    return {
+        "provider": provider.value,
+        "model": resolved_model,
+        "content": choice.message.content or "",
+        "finish_reason": choice.finish_reason,
+        "usage": {
+            "prompt_tokens": getattr(usage, "prompt_tokens", None),
+            "completion_tokens": getattr(usage, "completion_tokens", None),
+            "total_tokens": getattr(usage, "total_tokens", None),
+        },
+        "latency_ms": latency_ms,
+        "fallback_used": False,
+    }
